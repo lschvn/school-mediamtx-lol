@@ -1,7 +1,7 @@
 locals {
   name = "lolwatch-${var.team_id}"
-  # Public ports: web app/API, MediaMTX WebRTC (HTTP), WebRTC media (TCP + UDP)
-  public_tcp_ports = [3000, 8889, 8189]
+  # Public ports: web app (80, and 3000 for the agent/app), MediaMTX WebRTC (HTTP), WebRTC media (TCP + UDP)
+  public_tcp_ports = [80, 3000, 8889, 8189]
   public_udp_ports = [8189]
 }
 

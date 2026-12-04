@@ -3,7 +3,12 @@ output "public_ip" {
 }
 
 output "web_url" {
-  value = "http://${scaleway_instance_ip.public.address}:3000"
+  value = "http://${scaleway_instance_ip.public.address}"
+}
+
+output "api_url" {
+  description = "API_URL for agent/.env and the mobile app"
+  value       = "http://${scaleway_instance_ip.public.address}:3000"
 }
 
 output "mediamtx_base_url" {

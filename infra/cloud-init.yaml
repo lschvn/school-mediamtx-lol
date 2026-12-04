@@ -15,10 +15,18 @@ write_files:
       RIOT_REGION=europe
       AGENT_TOKEN=${agent_token}
 
+  # Cloud only: also publish the web app on port 80
+  - path: /opt/compose.cloud.yaml
+    content: |
+      services:
+        api:
+          ports:
+            - "80:3000"
+
 runcmd:
   # Docker Engine + Compose v2 from Docker's official script
   - curl -fsSL https://get.docker.com | sh
   - systemctl enable --now docker
   - git clone --branch ${repo_ref} ${repo_url} /opt/lol
   - mv /opt/lol.env /opt/lol/.env
-  - cd /opt/lol && docker compose up -d --build
+  - cd /opt/lol && docker compose -f docker-compose.yml -f /opt/compose.cloud.yaml up -d --build
