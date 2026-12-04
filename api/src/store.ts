@@ -1,5 +1,6 @@
-// Tiny JSON file store. Enough for a class project with one API instance;
-// writes are serialized and atomic (write to temp, then rename).
+// Storage for friends and watch sessions.
+// FileStore: JSON file, enough for one API instance (Docker Compose).
+// PgStore (pgstore.ts): PostgreSQL, shared by every API pod on Kubernetes.
 
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -13,6 +14,15 @@ export type SessionStatus =
   | 'ended'
   | 'error';
 
+export type Relay = {
+  // Address phones and OBS use (http://PUBLIC_IP:8889).
+  publicUrl: string;
+  // MediaMTX control API, reachable from the API only.
+  apiUrl: string;
+  // Kubernetes pod name of the relay, null outside Kubernetes.
+  name: string | null;
+};
+
 export type Session = {
   id: string;
   puuid: string;
@@ -22,13 +32,27 @@ export type Session = {
   agentId: string | null;
   status: SessionStatus;
   error: string | null;
+  // The relay chosen when the session was created: OBS and phones keep using it for the whole session.
+  relay: Relay;
   createdAt: number;
   updatedAt: number;
 };
 
+export interface DataStore {
+  friends(): Promise<Friend[]>;
+  addFriend(f: Friend): Promise<Friend>;
+  removeFriend(puuid: string): Promise<boolean>;
+  sessions(): Promise<Session[]>;
+  session(id: string): Promise<Session | null>;
+  activeSessionForGame(gameId: number): Promise<Session | null>;
+  putSession(s: Session): Promise<Session>;
+  // Background jobs (sweep) run on one API instance at a time.
+  leader(): Promise<boolean>;
+}
+
 type Data = { friends: Friend[]; sessions: Session[] };
 
-export class Store {
+export class Store implements DataStore {
   private data: Data = { friends: [], sessions: [] };
   private readonly file: string;
   private readonly dir: string;
@@ -58,7 +82,7 @@ export class Store {
     return this.queue;
   }
 
-  friends() {
+  async friends() {
     return [...this.data.friends];
   }
 
@@ -77,15 +101,15 @@ export class Store {
     return this.data.friends.length !== before;
   }
 
-  sessions() {
+  async sessions() {
     return [...this.data.sessions];
   }
 
-  session(id: string) {
+  async session(id: string) {
     return this.data.sessions.find((s) => s.id === id) ?? null;
   }
 
-  activeSessionForGame(gameId: number) {
+  async activeSessionForGame(gameId: number) {
     return this.data.sessions.find((s) => s.gameId === gameId && isActive(s)) ?? null;
   }
 
@@ -98,6 +122,10 @@ export class Store {
     this.data.sessions = this.data.sessions.filter((x) => isActive(x) || x.updatedAt > cutoff);
     await this.save();
     return s;
+  }
+
+  async leader() {
+    return true;
   }
 }
 

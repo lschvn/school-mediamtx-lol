@@ -3,13 +3,23 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=23.6" },
+  "engines": {
+    "node": ">=23.6"
+  },
   "scripts": {
     "start": "node src/server.ts",
     "dev": "node --watch --env-file-if-exists=../.env src/server.ts",
     "test": "node --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
-  "dependencies": { "qrcode": "^1.5.4" },
-  "devDependencies": { "@types/node": "^24.0.0", "@types/qrcode": "^1.5.5", "typescript": "^5.9.0" }
+  "dependencies": {
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.23.1",
+    "@types/qrcode": "^1.5.5",
+    "typescript": "^5.9.0"
+  }
 }

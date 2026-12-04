@@ -1,5 +1,6 @@
 // PC agents (the Windows machine running LoL + OBS) connect out to the API and
 // long-poll for commands, so they work behind a home router without opening ports.
+// Agents: in memory, one API instance. PgAgents (pgstore.ts): shared by every API pod.
 
 import { randomUUID } from 'node:crypto';
 
@@ -22,18 +23,34 @@ export type Agent = {
   sessionId: string | null;
 };
 
-const ONLINE_MS = 45_000;
+export type AgentView = Agent & { online: boolean };
 
-export class Agents {
+export const ONLINE_MS = 45_000;
+
+export interface AgentRegistry {
+  register(name: string, id?: string): Promise<Agent>;
+  get(id: string): Promise<AgentView | null>;
+  list(): Promise<AgentView[]>;
+  touch(id: string): Promise<void>;
+  setSession(id: string, sessionId: string | null): Promise<void>;
+  // Assigns sessionId to a free online agent and returns it, or null if none is free.
+  claimIdle(sessionId: string): Promise<Agent | null>;
+  send(agentId: string, cmd: Command): Promise<void>;
+  // Resolves as soon as a command is queued, or with [] after waitMs.
+  next(agentId: string, waitMs: number, signal?: AbortSignal): Promise<Command[]>;
+}
+
+export class Agents implements AgentRegistry {
   private readonly agents = new Map<string, Agent>();
   private readonly queues = new Map<string, Command[]>();
   private readonly waiters = new Map<string, (c: Command[]) => void>();
 
-  register(name: string, id?: string): Agent {
+  async register(name: string, id?: string): Promise<Agent> {
     const existing = id ? this.agents.get(id) : undefined;
     if (existing) {
       existing.name = name;
       existing.lastSeen = Date.now();
+      existing.sessionId = null;
       return existing;
     }
     const agent: Agent = { id: id || randomUUID(), name, lastSeen: Date.now(), sessionId: null };
@@ -42,35 +59,45 @@ export class Agents {
     return agent;
   }
 
-  get(id: string) {
-    return this.agents.get(id) ?? null;
+  private view(a: Agent): AgentView {
+    return { ...a, online: this.waiters.has(a.id) || Date.now() - a.lastSeen < ONLINE_MS };
   }
 
-  list() {
-    return [...this.agents.values()].map((a) => ({ ...a, online: this.online(a) }));
+  async get(id: string) {
+    const a = this.agents.get(id);
+    return a ? this.view(a) : null;
   }
 
-  online(a: Agent) {
-    return this.waiters.has(a.id) || Date.now() - a.lastSeen < ONLINE_MS;
+  async list() {
+    return [...this.agents.values()].map((a) => this.view(a));
   }
 
-  touch(id: string) {
+  async touch(id: string) {
     const a = this.agents.get(id);
     if (a) a.lastSeen = Date.now();
   }
 
-  // A free agent, preferring one that is long-polling right now (it gets the order instantly).
-  idle(): Agent | null {
-    let fallback: Agent | null = null;
-    for (const a of this.agents.values()) {
-      if (a.sessionId || !this.online(a)) continue;
-      if (this.waiters.has(a.id)) return a;
-      fallback ??= a;
-    }
-    return fallback;
+  async setSession(id: string, sessionId: string | null) {
+    const a = this.agents.get(id);
+    if (a) a.sessionId = sessionId;
   }
 
-  send(agentId: string, cmd: Command) {
+  // Prefers an agent that is long-polling right now (it gets the order instantly).
+  async claimIdle(sessionId: string) {
+    let pick: Agent | null = null;
+    for (const a of this.agents.values()) {
+      if (a.sessionId || !this.view(a).online) continue;
+      if (this.waiters.has(a.id)) {
+        pick = a;
+        break;
+      }
+      pick ??= a;
+    }
+    if (pick) pick.sessionId = sessionId;
+    return pick;
+  }
+
+  async send(agentId: string, cmd: Command) {
     const q = this.queues.get(agentId);
     if (!q) return;
     q.push(cmd);
@@ -81,9 +108,8 @@ export class Agents {
     }
   }
 
-  // Resolves as soon as a command is queued, or with [] after waitMs.
   next(agentId: string, waitMs: number, signal?: AbortSignal): Promise<Command[]> {
-    this.touch(agentId);
+    void this.touch(agentId);
     const q = this.queues.get(agentId) ?? [];
     if (q.length) return Promise.resolve(q.splice(0));
     // A second poll from the same agent replaces the first one.
@@ -91,7 +117,7 @@ export class Agents {
     return new Promise((resolve) => {
       const done = (cmds: Command[]) => {
         clearTimeout(timer);
-        this.touch(agentId);
+        void this.touch(agentId);
         resolve(cmds);
       };
       const timer = setTimeout(() => {

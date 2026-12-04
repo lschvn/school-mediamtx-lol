@@ -15,11 +15,15 @@ export const config = {
   riotPlatform: process.env.RIOT_PLATFORM ?? 'euw1',
   riotRegion: process.env.RIOT_REGION ?? 'europe',
   // Address phones and OBS use to reach MediaMTX. Must be reachable from outside (LAN IP or public IP).
-  mediamtxPublicUrl: trimSlash(required('MEDIAMTX_PUBLIC_URL')),
+  // Relays: "static" (one MediaMTX, MEDIAMTX_PUBLIC_URL) or "kubernetes" (Ready app=mediamtx pods of the namespace).
+  relays: process.env.RELAYS === 'kubernetes' ? ('kubernetes' as const) : ('static' as const),
+  mediamtxPublicUrl: trimSlash(process.env.RELAYS === 'kubernetes' ? (process.env.MEDIAMTX_PUBLIC_URL ?? 'http://unused:8889') : required('MEDIAMTX_PUBLIC_URL')),
   // MediaMTX control API, reached from the API container (docker network).
   mediamtxApiUrl: trimSlash(process.env.MEDIAMTX_API_URL ?? 'http://mediamtx:9997'),
   // Shared secret the PC agent presents. Keeps strangers from receiving spectator keys.
   agentToken: required('AGENT_TOKEN'),
+  // PostgreSQL shared by every API pod. Without it: JSON file in DATA_DIR (one instance only).
+  databaseUrl: process.env.DATABASE_URL ?? '',
   dataDir: process.env.DATA_DIR ?? './data',
   // How long a live-game lookup is reused before asking Riot again.
   liveCacheMs: Number(process.env.LIVE_CACHE_MS ?? 30_000),

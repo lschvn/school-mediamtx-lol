@@ -1,18 +1,21 @@
 // HTTP routes. Built as a plain (req, res) handler over injected dependencies so tests can drive it.
 
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { pbkdf2Sync, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import QRCode from 'qrcode';
-import type { Agents } from './agents.ts';
+import type { AgentRegistry } from './agents.ts';
 import { pathReady, streamUrls } from './mediamtx.ts';
 import { parseRiotId, RiotError, type LiveGame, type RiotClient } from './riot.ts';
-import { isActive, type Session, type SessionStatus, type Store } from './store.ts';
+import type { Relays } from './relays.ts';
+import { isActive, type DataStore, type Relay, type Session, type SessionStatus } from './store.ts';
 import { webPage } from './web.ts';
 
 export type Deps = {
   riot: RiotClient;
-  store: Store;
-  agents: Agents;
+  store: DataStore;
+  agents: AgentRegistry;
+  relays: Relays;
+  // Fallback relay for sessions stored before relays were recorded per session.
   mediamtxPublicUrl: string;
   mediamtxApiUrl: string;
   agentToken: string;
@@ -31,7 +34,8 @@ type Ctx = { req: IncomingMessage; res: ServerResponse; params: string[]; url: U
 type Handler = (ctx: Ctx) => Promise<unknown>;
 
 export function createApp(deps: Deps) {
-  const { riot, store, agents } = deps;
+  const { riot, store, agents, relays } = deps;
+  const relayOf = (s: Session): Relay => s.relay ?? { publicUrl: deps.mediamtxPublicUrl, apiUrl: deps.mediamtxApiUrl, name: null };
   const routes: [string, RegExp, Handler][] = [];
   const route = (method: string, pattern: string, h: Handler) =>
     routes.push([method, new RegExp(`^${pattern.replace(/:\w+/g, '([^/]+)')}$`), h]);
@@ -52,9 +56,10 @@ export function createApp(deps: Deps) {
     };
 
   async function sessionView(s: Session) {
-    const urls = streamUrls(deps.mediamtxPublicUrl, s.id);
-    const publishing = isActive(s) ? await pathReady(deps.mediamtxApiUrl, urls.path, deps.fetch) : false;
-    return { ...s, publishing, urls, qr: `/api/sessions/${s.id}/qr.svg` };
+    const relay = relayOf(s);
+    const urls = streamUrls(relay.publicUrl, s.id);
+    const publishing = isActive(s) ? await pathReady(relay.apiUrl, urls.path, deps.fetch) : false;
+    return { ...s, relay: { publicUrl: relay.publicUrl, name: relay.name }, publishing, urls, qr: `/api/sessions/${s.id}/qr.svg` };
   }
 
   async function resolvePlayer(input: { riotId?: string; puuid?: string }) {
@@ -75,8 +80,8 @@ export function createApp(deps: Deps) {
     s.error = error;
     s.updatedAt = Date.now();
     if (!isActive(s) && s.agentId) {
-      const a = agents.get(s.agentId);
-      if (a?.sessionId === s.id) a.sessionId = null;
+      const a = await agents.get(s.agentId);
+      if (a?.sessionId === s.id) await agents.setSession(a.id, null);
     }
     return store.putSession(s);
   }
@@ -84,26 +89,25 @@ export function createApp(deps: Deps) {
   // Hands a pending session to an idle agent along with the spectator key.
   async function dispatch(s: Session) {
     if (s.status !== 'pending') return;
-    const agent = agents.idle();
-    if (!agent) return;
     const game = await riot.liveGame(s.puuid, { fresh: true });
     if (!game || game.gameId !== s.gameId) return update(s, 'ended', 'The game is over');
-    agent.sessionId = s.id;
+    const agent = await agents.claimIdle(s.id);
+    if (!agent) return;
     s.agentId = agent.id;
     await update(s, 'launching');
-    agents.send(agent.id, {
+    await agents.send(agent.id, {
       type: 'watch',
       sessionId: s.id,
       gameId: game.gameId,
       platformId: game.platformId,
       encryptionKey: game.encryptionKey,
       observerHost: game.observerHost,
-      whipUrl: streamUrls(deps.mediamtxPublicUrl, s.id).whip,
+      whipUrl: streamUrls(relayOf(s).publicUrl, s.id).whip,
     });
   }
 
   async function stop(s: Session, reason: string | null, status: SessionStatus = 'ended') {
-    if (s.agentId && isActive(s)) agents.send(s.agentId, { type: 'stop', sessionId: s.id });
+    if (s.agentId && isActive(s)) await agents.send(s.agentId, { type: 'stop', sessionId: s.id });
     await update(s, status, reason);
   }
 
@@ -119,7 +123,7 @@ export function createApp(deps: Deps) {
   route('GET', '/api/players/:riotId/live', async ({ params }) => {
     const acc = await resolvePlayer({ riotId: decodeURIComponent(params[0]) });
     const game = await riot.liveGame(acc.puuid);
-    const session = game ? store.activeSessionForGame(game.gameId) : null;
+    const session = game ? await store.activeSessionForGame(game.gameId) : null;
     return {
       puuid: acc.puuid,
       riotId: `${acc.gameName}#${acc.tagLine}`,
@@ -132,7 +136,7 @@ export function createApp(deps: Deps) {
   // ---------- friends ----------
 
   route('GET', '/api/friends', async () => {
-    const friends = store.friends();
+    const friends = await store.friends();
     const rows = await Promise.all(
       friends.map(async (f) => {
         let game: LiveGame | null = null;
@@ -142,7 +146,7 @@ export function createApp(deps: Deps) {
         } catch (e) {
           error = (e as Error).message;
         }
-        const session = game ? store.activeSessionForGame(game.gameId) : null;
+        const session = game ? await store.activeSessionForGame(game.gameId) : null;
         return {
           puuid: f.puuid,
           riotId: `${f.gameName}#${f.tagLine}`,
@@ -179,8 +183,15 @@ export function createApp(deps: Deps) {
     const game = await riot.liveGame(acc.puuid, { fresh: true });
     if (!game) throw new HttpError(409, `${acc.gameName}#${acc.tagLine} is not in a game`);
 
-    const existing = store.activeSessionForGame(game.gameId);
+    const existing = await store.activeSessionForGame(game.gameId);
     if (existing) return { status: 200, body: await sessionView(existing) };
+
+    let relay: Relay;
+    try {
+      relay = await relays.pick((await store.sessions()).filter(isActive));
+    } catch (e) {
+      throw new HttpError(503, (e as Error).message);
+    }
 
     const s: Session = {
       id: `session-${randomBytes(5).toString('hex')}`,
@@ -191,6 +202,7 @@ export function createApp(deps: Deps) {
       agentId: null,
       status: 'pending',
       error: null,
+      relay,
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };
@@ -200,26 +212,26 @@ export function createApp(deps: Deps) {
   });
 
   route('GET', '/api/sessions', async () => ({
-    sessions: await Promise.all(store.sessions().reverse().map(sessionView)),
+    sessions: await Promise.all((await store.sessions()).reverse().map(sessionView)),
   }));
 
   route('GET', '/api/sessions/:id', async ({ params }) => {
-    const s = store.session(params[0]);
+    const s = await store.session(params[0]);
     if (!s) throw new HttpError(404, 'No such session');
     return sessionView(s);
   });
 
   route('GET', '/api/sessions/:id/qr.svg', async ({ params, res }) => {
-    const s = store.session(params[0]);
+    const s = await store.session(params[0]);
     if (!s) throw new HttpError(404, 'No such session');
-    const svg = await QRCode.toString(streamUrls(deps.mediamtxPublicUrl, s.id).player, { type: 'svg', margin: 1, width: 280 });
+    const svg = await QRCode.toString(streamUrls(relayOf(s).publicUrl, s.id).player, { type: 'svg', margin: 1, width: 280 });
     res.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=3600' });
     res.end(svg);
     return undefined;
   });
 
   route('DELETE', '/api/sessions/:id', async ({ params }) => {
-    const s = store.session(params[0]);
+    const s = await store.session(params[0]);
     if (!s) throw new HttpError(404, 'No such session');
     if (isActive(s)) await stop(s, 'Stopped by a viewer');
     return sessionView(s);
@@ -228,39 +240,39 @@ export function createApp(deps: Deps) {
   // ---------- agents (PC with LoL + OBS) ----------
 
   route('GET', '/api/agents', async () => ({
-    agents: agents.list().map(({ id, name, online, sessionId, lastSeen }) => ({ id, name, online, sessionId, lastSeen })),
+    agents: (await agents.list()).map(({ id, name, online, sessionId, lastSeen }) => ({ id, name, online, sessionId, lastSeen })),
   }));
 
   route('POST', '/api/agent/register', async ({ req }) => {
     checkAgent(req);
     const body = await readJson<{ name?: string; id?: string }>(req);
-    const agent = agents.register(String(body.name || 'PC').slice(0, 40), body.id);
+    const agent = await agents.register(String(body.name || 'PC').slice(0, 40), body.id);
     // An agent that restarts loses whatever it was showing.
-    for (const s of store.sessions()) {
+    for (const s of await store.sessions()) {
       if (s.agentId === agent.id && isActive(s)) await update(s, 'error', 'The agent restarted');
     }
-    agent.sessionId = null;
     void dispatchPending();
     return { id: agent.id };
   });
 
   // Long poll: returns queued commands, or [] after ~25 s.
-  route('GET', '/api/agent/:id/commands', async ({ req, params }) => {
+  route('GET', '/api/agent/:id/commands', async ({ req, res, params }) => {
     checkAgent(req);
-    if (!agents.get(params[0])) throw new HttpError(404, 'Unknown agent, register again');
+    if (!(await agents.get(params[0]))) throw new HttpError(404, 'Unknown agent, register again');
     void dispatchPending();
     const ctl = new AbortController();
-    req.on('close', () => ctl.abort());
+    // res 'close' = client gone (req 'close' can fire as soon as the request is read).
+    res.on('close', () => ctl.abort());
     return { commands: await agents.next(params[0], 25_000, ctl.signal) };
   });
 
   route('POST', '/api/agent/:id/events', async ({ req, params }) => {
     checkAgent(req);
-    const agent = agents.get(params[0]);
+    const agent = await agents.get(params[0]);
     if (!agent) throw new HttpError(404, 'Unknown agent, register again');
-    agents.touch(agent.id);
+    await agents.touch(agent.id);
     const ev = await readJson<{ sessionId?: string; status?: string; error?: string }>(req);
-    const s = ev.sessionId ? store.session(ev.sessionId) : null;
+    const s = ev.sessionId ? await store.session(ev.sessionId) : null;
     if (!s || s.agentId !== agent.id) throw new HttpError(404, 'Session not assigned to this agent');
     if (!isActive(s)) return { status: 204 };
     if (ev.status === 'streaming') await update(s, 'streaming');
@@ -273,6 +285,14 @@ export function createApp(deps: Deps) {
   // ---------- misc ----------
 
   route('GET', '/health', async () => ({ ok: true }));
+
+  // Load test route (k6 + HPA): bounded local CPU work, no Riot call, no database.
+  route('GET', '/api/load', async ({ url }) => {
+    const rounds = Math.min(Math.max(Number(url.searchParams.get('rounds')) || 20_000, 1_000), 200_000);
+    const t0 = performance.now();
+    pbkdf2Sync('lolwatch', 'load-test', rounds, 32, 'sha256');
+    return { rounds, ms: Math.round(performance.now() - t0) };
+  });
   route('GET', '/', async ({ res }) => {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
     res.end(webPage());
@@ -286,7 +306,7 @@ export function createApp(deps: Deps) {
     if (dispatching) return;
     dispatching = true;
     try {
-      for (const s of store.sessions()) if (s.status === 'pending') await dispatch(s);
+      for (const s of await store.sessions()) if (s.status === 'pending') await dispatch(s);
     } catch (e) {
       console.error('dispatch failed:', (e as Error).message);
     } finally {
@@ -295,12 +315,14 @@ export function createApp(deps: Deps) {
   }
 
   // Ends sessions whose game finished, and frees agents that vanished.
+  // With several API pods, only the leader runs it (see DataStore.leader).
   async function sweep() {
-    for (const s of store.sessions()) {
+    if (!(await store.leader())) return;
+    for (const s of await store.sessions()) {
       if (!isActive(s)) continue;
       try {
-        const agent = s.agentId ? agents.get(s.agentId) : null;
-        if (s.agentId && (!agent || !agents.online(agent))) {
+        const agent = s.agentId ? await agents.get(s.agentId) : null;
+        if (s.agentId && (!agent || !agent.online)) {
           await update(s, 'error', 'The agent went offline');
           continue;
         }

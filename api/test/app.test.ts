@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { Agents } from '../src/agents.ts';
 import { createApp } from '../src/app.ts';
+import { StaticRelays } from '../src/relays.ts';
 import { parseRiotId, RiotClient } from '../src/riot.ts';
 import { Store } from '../src/store.ts';
 
@@ -49,6 +50,7 @@ before(async () => {
     riot: new RiotClient({ apiKey: 'k', platform: 'euw1', region: 'europe', liveCacheMs: 30_000, fetch: fakeFetch }),
     store,
     agents: new Agents(),
+    relays: new StaticRelays('http://203.0.113.5:8889', 'http://mediamtx:9997'),
     mediamtxPublicUrl: 'http://203.0.113.5:8889',
     mediamtxApiUrl: 'http://mediamtx:9997',
     agentToken: TOKEN,
@@ -169,6 +171,12 @@ test('sweep ends sessions whose game is over', async () => {
   // ...so the next sweep ends the session.
   await app.sweep();
   assert.equal((await call('GET', `/api/sessions/${active.id}`)).body.status, 'ended');
+});
+
+test('load route does bounded local work', async () => {
+  const r = await call('GET', '/api/load?rounds=999999999');
+  assert.equal(r.status, 200);
+  assert.equal(r.body.rounds, 200_000);
 });
 
 test('unknown routes', async () => {
