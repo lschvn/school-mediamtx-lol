@@ -17,3 +17,4 @@ infra-kapsule/*.tfplan
 infra-kapsule/terraform.tfvars
 kubeconfig
 k8s/secret.yaml
+infra-kapsule/plan-*.txt
