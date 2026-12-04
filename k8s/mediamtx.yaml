@@ -1,0 +1,97 @@
+# One MediaMTX relay per worker (required anti-affinity), published on the worker's own ports.
+# The initContainer writes the worker's public IP into mediamtx.yml so WebRTC announces it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mediamtx-template
+  namespace: lol
+data:
+  mediamtx.yml: |
+    webrtcAdditionalHosts: ["IP_PUBLIQUE"]
+    webrtcLocalUDPAddress: :8189
+    webrtcLocalTCPAddress: ""
+    api: yes
+    apiAddress: :9997
+    metrics: yes
+    metricsAddress: :9998
+    authInternalUsers:
+      # Anyone may publish (OBS) and read (phones).
+      - user: any
+        pass:
+        ips: []
+        permissions:
+          - action: publish
+          - action: read
+          - action: playback
+      # Control API and metrics: cluster networks only (API pods, Prometheus).
+      - user: any
+        pass:
+        ips: ["127.0.0.1", "::1", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10"]
+        permissions:
+          - action: api
+          - action: metrics
+    paths:
+      all_others:
+        source: publisher
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mediamtx
+  namespace: lol
+  labels: {app: mediamtx}
+spec:
+  replicas: 1
+  # hostPort: the old pod must free 8889/8189 before the new one starts.
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: mediamtx}
+  template:
+    metadata:
+      labels: {app: mediamtx}
+    spec:
+      serviceAccountName: mediamtx
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels: {app: mediamtx}
+              topologyKey: kubernetes.io/hostname
+      initContainers:
+        - name: public-ip
+          image: alpine/k8s:1.36.6
+          env:
+            - name: NODE_NAME
+              valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
+          command: [sh, -c]
+          args:
+            - |
+              set -e
+              IP=$(kubectl get node "$NODE_NAME" -o jsonpath='{.status.addresses[?(@.type=="ExternalIP")].address}')
+              [ -n "$IP" ] || { echo "no ExternalIP on $NODE_NAME"; exit 1; }
+              sed "s/IP_PUBLIQUE/$IP/" /template/mediamtx.yml > /config/mediamtx.yml
+              echo "relay on $NODE_NAME announces $IP"
+          volumeMounts:
+            - {name: template, mountPath: /template}
+            - {name: config, mountPath: /config}
+      containers:
+        - name: mediamtx
+          image: bluenviron/mediamtx:1.21.3
+          args: [/config/mediamtx.yml]
+          ports:
+            - {name: signal, containerPort: 8889, hostPort: 8889, protocol: TCP}
+            - {name: ice, containerPort: 8189, hostPort: 8189, protocol: UDP}
+            - {name: api, containerPort: 9997}
+            - {name: metrics, containerPort: 9998}
+          readinessProbe:
+            tcpSocket: {port: signal}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 100m, memory: 64Mi}
+          volumeMounts:
+            - {name: config, mountPath: /config}
+      volumes:
+        - name: template
+          configMap: {name: mediamtx-template}
+        - name: config
+          emptyDir: {}

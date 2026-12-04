@@ -10,3 +10,10 @@ infra/*.tfstate
 infra/*.tfstate.*
 infra/*.tfplan
 infra/terraform.tfvars
+infra-kapsule/.terraform/
+infra-kapsule/*.tfstate
+infra-kapsule/*.tfstate.*
+infra-kapsule/*.tfplan
+infra-kapsule/terraform.tfvars
+kubeconfig
+k8s/secret.yaml
