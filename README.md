@@ -148,8 +148,8 @@ kubectl apply -f k8s/secret.yaml -f k8s/rbac.yaml -f k8s/mediamtx.yaml -f k8s/ap
 kubectl rollout status deployment/api ; kubectl get pods -o wide ; kubectl get hpa
 ```
 
-App web et `API_URL` de l'agent : `http://IP_DU_NŒUD:30080`. Le groupe de sécurité des nœuds doit laisser entrer 30080/tcp,
-8889/tcp et 8189/udp.
+App web et `API_URL` de l'agent : `http://IP_DU_NŒUD:30080`. `infra-kapsule/firewall.tf` ouvre dans le groupe de sécurité des nœuds 30080/tcp,
+8889/tcp et 8189/udp+tcp (Kapsule bloque tout le trafic entrant par défaut).
 
 Test de charge (HPA) : `docker run --rm -i -e URL=http://IP_DU_NŒUD:30080/api/load grafana/k6 run - < k8s/charge.js`,
 et dans un autre terminal `kubectl get hpa -w`.
