@@ -4,3 +4,9 @@ node_modules/
 .DS_Store
 agent/.env
 api/data/
+# Terraform
+infra/.terraform/
+infra/*.tfstate
+infra/*.tfstate.*
+infra/*.tfplan
+infra/terraform.tfvars

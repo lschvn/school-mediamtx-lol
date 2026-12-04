@@ -1,0 +1,24 @@
+#cloud-config
+package_update: true
+packages:
+  - git
+  - ca-certificates
+  - curl
+
+write_files:
+  - path: /opt/lol.env
+    permissions: "0600"
+    content: |
+      HOST_IP=${host_ip}
+      RIOT_API_KEY=${riot_api_key}
+      RIOT_PLATFORM=euw1
+      RIOT_REGION=europe
+      AGENT_TOKEN=${agent_token}
+
+runcmd:
+  # Docker Engine + Compose v2 from Docker's official script
+  - curl -fsSL https://get.docker.com | sh
+  - systemctl enable --now docker
+  - git clone --branch ${repo_ref} ${repo_url} /opt/lol
+  - mv /opt/lol.env /opt/lol/.env
+  - cd /opt/lol && docker compose up -d --build

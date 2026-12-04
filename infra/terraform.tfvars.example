@@ -1,0 +1,8 @@
+team_id             = "ianis"
+zone                = "fr-par-1"
+admin_cidr          = "X.X.X.X/32" # curl.exe -4 ifconfig.me
+ssh_public_key_path = "C:/Users/VOUS/.ssh/lolwatch_ed25519.pub"
+repo_ref            = "main"
+# riot_api_key and agent_token: set them with environment variables, not here
+#   $env:TF_VAR_riot_api_key = "RGAPI-..."
+#   $env:TF_VAR_agent_token  = "..."
