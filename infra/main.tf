@@ -5,11 +5,6 @@ locals {
   public_udp_ports = [8189]
 }
 
-resource "scaleway_iam_ssh_key" "team" {
-  name       = local.name
-  public_key = trimspace(file(var.ssh_public_key_path))
-}
-
 resource "scaleway_instance_ip" "public" {}
 
 resource "scaleway_instance_security_group" "web" {
@@ -51,10 +46,11 @@ resource "scaleway_instance_server" "relay" {
   security_group_id = scaleway_instance_security_group.web.id
   tags              = ["lolwatch", var.team_id]
 
+  # Local SSD included with DEV1-M (40 GB): only needs Instances permissions.
+  # The course suggests SBS 20 GB / 5000 IOPS, which needs BlockStorageFullAccess on the project.
   root_volume {
-    volume_type           = "sbs_volume"
-    size_in_gb            = 20
-    sbs_iops              = 5000
+    volume_type           = "l_ssd"
+    size_in_gb            = 40
     delete_on_termination = true
   }
 
@@ -65,9 +61,7 @@ resource "scaleway_instance_server" "relay" {
       repo_ref     = var.repo_ref
       riot_api_key = var.riot_api_key
       agent_token  = var.agent_token
+      ssh_key      = trimspace(file(var.ssh_public_key_path))
     })
   }
-
-  # The SSH key must exist in the project before the VM boots to be installed on it.
-  depends_on = [scaleway_iam_ssh_key.team]
 }

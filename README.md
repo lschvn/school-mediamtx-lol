@@ -73,8 +73,8 @@ cd agent && npm install && npm test
 
 ## Déploiement (Scaleway + Terraform)
 
-`infra/` décrit une VM Linux (DEV1-M, Ubuntu Noble, SBS 20 Go / 5 000 IOPS), son IP publique, un security group
-(22 depuis l'IP admin ; 80, 3000, 8889, 8189 tcp et 8189 udp) et une clé SSH. Au démarrage, cloud-init installe
+`infra/` décrit une VM Linux (DEV1-M, Ubuntu Noble, SSD local 40 Go), son IP publique et un security group
+(22 depuis l'IP admin ; 80, 3000, 8889, 8189 tcp et 8189 udp). Au démarrage, cloud-init installe la clé SSH de l'équipe,
 Docker, clone ce dépôt, écrit le `.env` (`HOST_IP` = IP publique) et lance `docker compose up -d --build`
 (l'app web est aussi publiée sur le port 80).
 
@@ -97,7 +97,10 @@ terraform output                                  # public_ip, web_url, api_url,
 
 Ensuite, dans `agent/.env` : `API_URL` = la valeur de `api_url`, puis relancer l'agent. Dans l'app mobile, régler l'adresse API
 sur la même URL. Contrôles : `terraform plan` doit afficher *No changes* ; sur la VM (`ssh root@IP`),
-`cloud-init status --wait`, `cd /opt/lol && docker compose ps` et `docker compose logs --tail=50`.
+`ssh -i ~/.ssh/lolwatch_ed25519 ubuntu@IP`, puis `cloud-init status --wait`, `cd /opt/lol && docker compose ps` et `docker compose logs --tail=50`.
+
+Droits IAM nécessaires sur le projet : `InstancesFullAccess` suffit. Le disque SBS proposé par le cours demande aussi
+`BlockStorageFullAccess`, et la ressource `scaleway_iam_ssh_key` un droit IAM : on les évite (SSD local, clé SSH posée par cloud-init).
 
 La clé Riot de dev expire toutes les 24 h : la mettre à jour dans `/opt/lol/.env` sur la VM puis `docker compose up -d`.
 

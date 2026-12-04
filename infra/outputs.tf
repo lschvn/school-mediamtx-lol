@@ -16,5 +16,5 @@ output "mediamtx_base_url" {
 }
 
 output "ssh" {
-  value = "ssh root@${scaleway_instance_ip.public.address}"
+  value = "ssh -i ~/.ssh/lolwatch_ed25519 ubuntu@${scaleway_instance_ip.public.address}"
 }
