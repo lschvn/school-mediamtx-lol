@@ -132,8 +132,12 @@ export async function startWhip(obs: Obs, whipUrl: string) {
     streamServiceType: 'whip_custom',
     streamServiceSettings: { server: whipUrl, bearer_token: '' },
   });
-  await obs.call('StartStream');
-  const ok = await waitFor(async () => (await obs.call<{ outputActive: boolean }>('GetStreamStatus')).outputActive, 15_000);
+  // On a fresh OBS profile the first StartStream can be accepted but silently ignored: retry once.
+  let ok = false;
+  for (let attempt = 0; attempt < 2 && !ok; attempt++) {
+    await obs.call('StartStream');
+    ok = await waitFor(async () => (await obs.call<{ outputActive: boolean }>('GetStreamStatus')).outputActive, 8_000);
+  }
   if (!ok) throw new Error('OBS did not start streaming (check the WHIP address and that MediaMTX is reachable)');
 }
 
