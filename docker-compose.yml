@@ -1,0 +1,20 @@
+services:
+  mediamtx:
+    image: bluenviron/mediamtx:latest
+    container_name: mediamtx
+    restart: unless-stopped
+    environment:
+      # Docker Desktop on macOS can't use host networking, so tell WebRTC
+      # which addresses to advertise in ICE candidates. HOST_IP (in .env) is the
+      # LAN address phones use to reach this machine.
+      MTX_WEBRTCADDITIONALHOSTS: "127.0.0.1,${HOST_IP}"
+      MTX_WEBRTCLOCALUDPADDRESS: ":8189"
+      MTX_WEBRTCLOCALTCPADDRESS: ":8189"
+      MTX_API: "yes"
+    ports:
+      - "8889:8889"       # WebRTC / WHIP / WHEP (HTTP)
+      - "8189:8189/udp"   # WebRTC media (ICE UDP)
+      - "8189:8189/tcp"   # WebRTC media (ICE TCP fallback)
+      - "8554:8554"       # RTSP (play the stream in VLC/ffplay)
+      - "8888:8888"       # HLS
+      - "9997:9997"       # Control API

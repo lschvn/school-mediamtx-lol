@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ward mobile studio</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ward.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="w phone" data-theme="{{theme}}">
+  <div class="safe-t"></div>
+  <div class="appbar">
+    <div class="row g10"><h1 class="t-h2">Studio</h1><span class="live pulse">LIVE</span><span class="mono t-s c2">1:42:08</span></div>
+    <button class="btn btn-ghost btn-ico btn-lg" type="button" aria-label="Stream settings"><i class="i i-cog i-18"></i></button>
+  </div>
+
+  <div class="col" style="padding: 8px 16px 0; gap: 14px; flex: 1; overflow: hidden;">
+    <div class="panel col" style="padding: 16px; gap: 10px;">
+      <div class="row between"><span class="t-eye">Watching now</span><span class="t-xs c3">Peak 1,512</span></div>
+      <span class="kpi-v" style="font-size: 40px; line-height: 44px;">1,284</span>
+      <svg viewBox="0 0 320 56" width="100%" height="56" aria-hidden="true" style="display: block; color: var(--t1);">
+        <defs><linearGradient id="mf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".16"></stop><stop offset="1" stop-color="currentColor" stop-opacity="0"></stop></linearGradient></defs>
+        <path d="M0 52 L20 44 L40 36 L60 30 L80 22 L100 16 L120 12 L140 8 L160 12 L180 16 L200 14 L220 18 L240 20 L260 16 L280 18 L300 15 L320 16 L320 56 L0 56 Z" fill="url(#mf)"></path>
+        <path d="M0 52 L20 44 L40 36 L60 30 L80 22 L100 16 L120 12 L140 8 L160 12 L180 16 L200 14 L220 18 L240 20 L260 16 L280 18 L300 15 L320 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"></path>
+      </svg>
+      <div class="row between t-xs c3"><span><span class="c1 w500">+86</span> followers</span><span><span class="c1 w500">42</span> chat per min</span><span><span class="c1 w500">23 min</span> avg watch</span></div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;">
+      <div class="panel col g4" style="padding: 12px 14px;"><span class="t-xs c3">Bitrate</span><span class="t-h4 num">6,008 Kbps</span><span class="t-xs c-ok row g4"><span class="dot"></span>Stable</span></div>
+      <div class="panel col g4" style="padding: 12px 14px;"><span class="t-xs c3">Frame rate</span><span class="t-h4 num">60.0 fps</span><span class="t-xs c-ok row g4"><span class="dot"></span>Stable</span></div>
+      <div class="panel col g4" style="padding: 12px 14px;"><span class="t-xs c3">Dropped</span><span class="t-h4 num">0.02%</span><span class="t-xs c-ok row g4"><span class="dot"></span>Good</span></div>
+      <div class="panel col g4" style="padding: 12px 14px;"><span class="t-xs c3">Viewer latency</span><span class="t-h4 num">0.42 s</span><span class="t-xs c-ok row g4"><span class="dot"></span>Good</span></div>
+    </div>
+
+    <div class="panel col">
+      <div class="row g12" style="padding: 12px 14px;">
+        <i class="i i-monitor c3"></i>
+        <div class="col grow"><span class="t-s w500">BRIAR-PC</span><span class="t-xs c3">Agent online, OBS streaming to edge-par-2</span></div>
+        <span class="badge badge-ok"><span class="dot"></span>OK</span>
+      </div>
+      <div class="hr"></div>
+      <a href="MSettings.dc.html" class="row g12" style="padding: 0 14px; min-height: 52px;"><i class="i i-edit c3"></i><span class="t-s grow">Emerald to Diamond, day 4</span><i class="i i-right i-14 c3"></i></a>
+      <div class="hr"></div>
+      <div class="row g12" style="padding: 0 14px; min-height: 52px;"><i class="i i-clock c3"></i><span class="t-s grow">Stream delay</span><span class="t-s c3">60 s</span></div>
+      <div class="hr"></div>
+      <div class="row g12" style="padding: 0 14px; min-height: 52px;"><i class="i i-chat c3"></i><span class="t-s grow">Slow mode</span><button class="tgl on" type="button" aria-pressed="true" aria-label="Slow mode"></button></div>
+    </div>
+
+    <button class="btn btn-danger btn-xl btn-full" type="button">End stream</button>
+  </div>
+
+  <nav class="tabbar" aria-label="Main">
+    <a href="MHome.dc.html"><i class="i i-home"></i>Home</a>
+    <a href="MDiscover.dc.html"><i class="i i-compass"></i>Discover</a>
+    <a href="MRankings.dc.html"><i class="i i-bars"></i>Rankings</a>
+    <a href="MStudio.dc.html" class="on"><i class="i i-radio" style="color: var(--live);"></i>Studio</a>
+    <a href="MSettings.dc.html"><i class="i i-user"></i>You</a>
+  </nav>
+  <div class="home-ind"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return { theme: this.props.theme ?? 'dark' }; }
+}
+</script>
+</body>
+</html>

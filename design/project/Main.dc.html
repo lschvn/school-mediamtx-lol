@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ward brand</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ward.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="w" style="width: 1440px; height: 1040px; padding: 56px; display: flex; flex-direction: column; gap: 28px; background: var(--bg);">
+
+  <div class="row between" style="height: 20px;">
+    <div class="row g12">
+      <span class="t-eye">Ward</span>
+      <span class="t-eye c4">Brand 1.0</span>
+    </div>
+    <span class="t-eye">Mark, lockups, sizes</span>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; height: 500px;">
+    <div style="grid-column: span 8; position: relative; border-radius: 14px; background: #060608; box-shadow: inset 0 0 0 1px var(--line); display: flex; align-items: center; justify-content: center; gap: 44px; color: #F4F4F5; overflow: hidden;">
+      <svg viewBox="0 0 24 24" width="188" height="188" role="img" aria-label="Ward mark">
+        <path fill="currentColor" fill-rule="evenodd" d="M12 1 18.5 9.5 16.57 13.5H7.43L5.5 9.5ZM8.4 8.6Q12 5.6 15.6 8.6 12 11.6 8.4 8.6Z"></path>
+        <circle cx="12" cy="8.6" r="1.4" fill="currentColor"></circle>
+        <path fill="currentColor" d="M8.15 15h7.7L12 23Z"></path>
+      </svg>
+      <span style="font-size: 96px; line-height: 1; font-weight: 600; letter-spacing: .2em; padding-left: .2em;">WARD</span>
+      <span class="t-eye" style="position: absolute; left: 24px; bottom: 22px;">Primary lockup</span>
+      <span class="t-eye" style="position: absolute; right: 24px; bottom: 22px;">Mark height = cap height × 1.9</span>
+    </div>
+
+    <div class="panel" style="grid-column: span 4; padding: 24px; display: flex; flex-direction: column; justify-content: space-between;">
+      <div class="row between">
+        <span class="t-eye">Construction</span>
+        <span class="t-eye c4">24 unit grid</span>
+      </div>
+      <div style="display: flex; justify-content: center; color: var(--t1);">
+        <svg viewBox="0 0 24 24" width="300" height="300" aria-hidden="true">
+          <defs>
+            <pattern id="unit" width="1" height="1" patternUnits="userSpaceOnUse">
+              <path d="M1 0H0V1" fill="none" stroke="currentColor" stroke-width="0.025" stroke-opacity="0.22"></path>
+            </pattern>
+          </defs>
+          <rect width="24" height="24" fill="url(#unit)"></rect>
+          <path d="M12 0V24" stroke="currentColor" stroke-width="0.04" stroke-opacity="0.35"></path>
+          <path d="M0 13.5H24M0 15H24" stroke="#FF3B30" stroke-width="0.05" stroke-dasharray="0.3 0.2"></path>
+          <path d="M12 1 18.5 9.5 12 23 5.5 9.5Z" fill="none" stroke="currentColor" stroke-width="0.06" stroke-dasharray="0.35 0.22" stroke-opacity="0.7"></path>
+          <circle cx="12" cy="8.6" r="3.6" fill="none" stroke="currentColor" stroke-width="0.05" stroke-dasharray="0.3 0.2" stroke-opacity="0.6"></circle>
+          <path fill="currentColor" fill-opacity="0.92" fill-rule="evenodd" d="M12 1 18.5 9.5 16.57 13.5H7.43L5.5 9.5ZM8.4 8.6Q12 5.6 15.6 8.6 12 11.6 8.4 8.6Z"></path>
+          <circle cx="12" cy="8.6" r="1.4" fill="currentColor" fill-opacity="0.92"></circle>
+          <path fill="currentColor" fill-opacity="0.92" d="M8.15 15h7.7L12 23Z"></path>
+        </svg>
+      </div>
+      <div class="col g8">
+        <div class="row between t-s"><span class="c3">Rhombus</span><span class="mono num">13 × 22</span></div>
+        <div class="hr"></div>
+        <div class="row between t-s"><span class="c3">Cut, gap</span><span class="mono num">y 13.5, 1.5</span></div>
+        <div class="hr"></div>
+        <div class="row between t-s"><span class="c3">Eye, pupil</span><span class="mono num">7.2 × 3, ⌀ 2.8</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; height: 250px;">
+    <div class="panel" style="padding: 20px; display: flex; flex-direction: column; justify-content: space-between;">
+      <span class="t-eye">App icon</span>
+      <div class="row g20" style="justify-content: center;">
+        <div style="width: 112px; height: 112px; border-radius: 26px; background: #060608; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); display: flex; align-items: center; justify-content: center; color: #F4F4F5;">
+          <i class="mark" style="width: 60px; height: 60px;"></i>
+        </div>
+        <div style="width: 112px; height: 112px; border-radius: 26px; background: #F4F4F5; display: flex; align-items: center; justify-content: center; color: #0A0A0C;">
+          <i class="mark" style="width: 60px; height: 60px;"></i>
+        </div>
+      </div>
+      <span class="t-xs c3">iOS, Android, desktop</span>
+    </div>
+
+    <div style="border-radius: 10px; background: #F4F4F5; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; color: #0A0A0C;">
+      <span class="t-eye" style="color: #5E5E66;">On paper</span>
+      <div class="row g10" style="justify-content: center;">
+        <i class="mark" style="width: 36px; height: 36px;"></i>
+        <span style="font-size: 28px; font-weight: 600; letter-spacing: .2em; line-height: 1;">WARD</span>
+      </div>
+      <span class="t-xs" style="color: #5E5E66;">Ink #0A0A0C on paper #F4F4F5</span>
+    </div>
+
+    <div class="panel" style="padding: 20px; display: flex; flex-direction: column; justify-content: space-between;">
+      <span class="t-eye">Sizes</span>
+      <div class="row g24" style="justify-content: center; align-items: flex-end;">
+        <div class="col g10" style="align-items: center;"><i class="mark" style="width: 48px; height: 48px;"></i><span class="t-eye c4">48</span></div>
+        <div class="col g10" style="align-items: center;"><i class="mark" style="width: 32px; height: 32px;"></i><span class="t-eye c4">32</span></div>
+        <div class="col g10" style="align-items: center;"><i class="mark" style="width: 24px; height: 24px;"></i><span class="t-eye c4">24</span></div>
+        <div class="col g10" style="align-items: center;"><i class="mark" style="width: 16px; height: 16px;"></i><span class="t-eye c4">16</span></div>
+      </div>
+      <span class="t-xs c3">Minimum 16 px. Below that, wordmark only.</span>
+    </div>
+
+    <div class="panel" style="padding: 20px; display: flex; flex-direction: column; justify-content: space-between;">
+      <span class="t-eye">In product</span>
+      <div class="col g12">
+        <div class="row between" style="height: 44px; padding: 0 14px; border-radius: 8px; background: var(--chrome); box-shadow: inset 0 0 0 1px var(--line);">
+          <span class="logo"><i class="mark"></i><span class="wordmark">WARD</span></span>
+          <span class="av av-24 hue-1">BS</span>
+        </div>
+        <div class="row g8">
+          <span class="live">LIVE</span>
+          <span class="tag"><i class="i i-eye"></i>12.4K</span>
+          <span class="badge"><i class="i i-ward i-12"></i>Spectate</span>
+        </div>
+      </div>
+      <span class="t-xs c3">Header lockup 20 px, mark as a glyph</span>
+    </div>
+  </div>
+
+  <div class="row between" style="height: 56px; padding-top: 4px;">
+    <div class="row g32">
+      <div class="row g10"><span style="width: 24px; height: 24px; border-radius: 6px; background: #0A0A0C; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16);"></span><span class="t-s">Ink</span><span class="mono t-xs c3">#0A0A0C</span></div>
+      <div class="row g10"><span style="width: 24px; height: 24px; border-radius: 6px; background: #F4F4F5;"></span><span class="t-s">Paper</span><span class="mono t-xs c3">#F4F4F5</span></div>
+      <div class="row g10"><span style="width: 24px; height: 24px; border-radius: 6px; background: #FF3B30;"></span><span class="t-s">Live</span><span class="mono t-xs c3">#FF3B30, signal only</span></div>
+    </div>
+    <span class="t-s c3">One shape, one colour. No outlines, gradients or effects on the mark.</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

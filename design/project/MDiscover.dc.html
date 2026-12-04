@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ward mobile discover</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ward.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="w phone" data-theme="{{theme}}">
+  <div class="safe-t"></div>
+  <div class="col g12" style="padding: 4px 16px 12px;">
+    <h1 class="t-h1" style="font-size: 28px;">Discover</h1>
+    <div class="row g8">
+      <label class="ifield grow"><i class="i i-search"></i><input class="input" placeholder="Players, champions, streams" aria-label="Search" style="height: 44px; font-size: 16px;"></label>
+      <button class="btn btn-sec btn-ico btn-lg" type="button" aria-label="Filters, 3 active" style="position: relative;"><i class="i i-sliders i-18"></i><span class="mono" style="position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; border-radius: 5px; background: var(--t1); color: var(--inv); font-size: 10px; display: inline-flex; align-items: center; justify-content: center;">3</span></button>
+    </div>
+  </div>
+  <div class="col g16" style="padding: 0 16px;">
+    <a href="MWatch.dc.html" class="sc">
+      <div class="thumb"><div class="rift cr-jg"></div><div class="tl"><span class="live">LIVE</span></div><div class="tr"><span class="tag"><i class="i i-jungle"></i>Lee Sin</span></div><div class="bl"><span class="tag"><i class="i i-eye"></i>8.9K</span></div></div>
+      <div class="sc-meta"><span class="av av-40 hue-4">VS</span><div class="col g2 grow"><span class="t-h4 ell">Jungle pathing, explained live</span><span class="t-xs c3">Vesper, <span class="tier tier-chal">Challenger 1,241 LP</span></span></div></div>
+    </a>
+  </div>
+
+  <div class="scrim"></div>
+  <div class="sheet" role="dialog" aria-label="Filters" style="height: 610px; display: flex; flex-direction: column;">
+    <div class="grabber"></div>
+    <div class="row between" style="padding: 12px 16px 8px;">
+      <button class="btn btn-ghost btn-sm" type="button">Reset</button>
+      <span class="t-h4">Filters</span>
+      <button class="btn btn-ghost btn-sm btn-ico" type="button" aria-label="Close"><i class="i i-x i-18"></i></button>
+    </div>
+    <div class="col" style="padding: 8px 16px 0; gap: 22px; flex: 1; overflow: hidden;">
+      <div class="col g10">
+        <span class="t-eye">Sort</span>
+        <div class="seg" style="width: 100%;"><button class="on" type="button" style="flex: 1; justify-content: center; height: 34px;">Viewers</button><button type="button" style="flex: 1; justify-content: center; height: 34px;">Highest</button><button type="button" style="flex: 1; justify-content: center; height: 34px;">Lowest</button></div>
+      </div>
+      <div class="col g10">
+        <span class="t-eye">Role</span>
+        <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px;">
+          <button class="chip" type="button" aria-label="Top" style="height: 44px; justify-content: center; padding: 0;"><i class="i i-top i-18"></i></button>
+          <button class="chip on" type="button" aria-label="Jungle" style="height: 44px; justify-content: center; padding: 0;"><i class="i i-jungle i-18"></i></button>
+          <button class="chip" type="button" aria-label="Mid" style="height: 44px; justify-content: center; padding: 0;"><i class="i i-mid i-18"></i></button>
+          <button class="chip" type="button" aria-label="Bot" style="height: 44px; justify-content: center; padding: 0;"><i class="i i-bot i-18"></i></button>
+          <button class="chip" type="button" aria-label="Support" style="height: 44px; justify-content: center; padding: 0;"><i class="i i-support i-18"></i></button>
+        </div>
+      </div>
+      <div class="col g10">
+        <span class="t-eye">Rank</span>
+        <div class="row wrapf g6">
+          <button class="chip" type="button" style="height: 36px;"><span class="tier tier-diamond">Diamond</span></button>
+          <button class="chip" type="button" style="height: 36px; box-shadow: inset 0 0 0 1.5px var(--t1); color: var(--t1);"><span class="tier tier-master">Master</span></button>
+          <button class="chip" type="button" style="height: 36px; box-shadow: inset 0 0 0 1.5px var(--t1); color: var(--t1);"><span class="tier tier-gm">Grandmaster</span></button>
+          <button class="chip" type="button" style="height: 36px; box-shadow: inset 0 0 0 1.5px var(--t1); color: var(--t1);"><span class="tier tier-chal">Challenger</span></button>
+          <button class="chip" type="button" style="height: 36px;">All ranks</button>
+        </div>
+      </div>
+      <div class="col g10">
+        <span class="t-eye">Region</span>
+        <div class="hscroll" style="margin: 0 -16px; padding: 0 16px;">
+          <button class="chip on" type="button" style="height: 36px;">EUW</button><button class="chip" type="button" style="height: 36px;">KR</button><button class="chip" type="button" style="height: 36px;">NA</button><button class="chip" type="button" style="height: 36px;">EUNE</button><button class="chip" type="button" style="height: 36px;">BR</button><button class="chip" type="button" style="height: 36px;">OCE</button>
+        </div>
+      </div>
+      <div class="col g2">
+        <div class="row between" style="height: 48px;"><span class="t-b">Creators</span><button class="tgl on" type="button" aria-pressed="true" aria-label="Creators"></button></div>
+        <div class="hr"></div>
+        <div class="row between" style="height: 48px;"><span class="t-b">Spectate streams</span><button class="tgl on" type="button" aria-pressed="true" aria-label="Spectate streams"></button></div>
+      </div>
+    </div>
+    <div style="padding: 12px 16px 40px; box-shadow: inset 0 1px 0 var(--line);">
+      <button class="btn btn-pri btn-xl btn-full" type="button">Show 94 streams</button>
+    </div>
+  </div>
+  <div class="home-ind"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return { theme: this.props.theme ?? 'dark' }; }
+}
+</script>
+</body>
+</html>

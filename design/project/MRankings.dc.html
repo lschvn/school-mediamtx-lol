@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ward mobile rankings</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ward.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="w phone" data-theme="{{theme}}">
+  <div class="safe-t"></div>
+  <div class="col g14" style="padding: 4px 16px 0; gap: 14px;">
+    <div class="row between"><h1 class="t-h1" style="font-size: 28px;">Rankings</h1><button class="btn btn-ghost btn-ico btn-lg" type="button" aria-label="Filters"><i class="i i-sliders i-18"></i></button></div>
+    <div class="seg" style="width: 100%;">
+      <button class="{{hiCls}}" type="button" onClick="{{setHigh}}" style="flex: 1; justify-content: center; height: 36px;"><i class="i i-up i-14"></i>Highest elo</button>
+      <button class="{{loCls}}" type="button" onClick="{{setLow}}" style="flex: 1; justify-content: center; height: 36px;"><i class="i i-down i-14"></i>Lowest elo</button>
+    </div>
+    <div class="hscroll" style="margin: 0 -16px; padding: 0 16px;">
+      <button class="chip on" type="button" style="height: 34px;">All regions</button><button class="chip" type="button" style="height: 34px;">EUW</button><button class="chip" type="button" style="height: 34px;">KR</button><button class="chip" type="button" style="height: 34px;">NA</button><button class="chip" type="button" style="height: 34px;">EUNE</button><button class="chip" type="button" style="height: 34px;"><span class="dot c-live"></span>Live only</button>
+    </div>
+  </div>
+
+  <div class="col" style="padding: 12px 8px 0; gap: 2px; flex: 1; overflow: hidden;">
+    <sc-for list="{{rows}}" as="p" hint-placeholder-count="9">
+      <a href="MProfile.dc.html" class="lrow" style="min-height: 62px; padding: 8px;">
+        <span class="mono num {{p.posCls}}" style="width: 26px; text-align: center; font-size: 13px;">{{p.pos}}</span>
+        <span class="av av-40 hue-{{p.hue}} {{p.ring}}">{{p.av}}</span>
+        <div class="col grow">
+          <span class="t-s w500 ell">{{p.name}} <span class="c3 w400">#{{p.tag}}</span></span>
+          <span class="t-xs row g8"><span class="tier tier-{{p.tier}}">{{p.lp}}</span><span class="c3 num">{{p.wr}}%</span></span>
+        </div>
+        <sc-if value="{{p.live}}" hint-placeholder-val="{{false}}"><span class="live">LIVE</span></sc-if>
+        <sc-if value="{{p.off}}" hint-placeholder-val="{{true}}"><span class="t-xs c4">{{p.region}}</span></sc-if>
+      </a>
+    </sc-for>
+  </div>
+
+  <nav class="tabbar" aria-label="Main">
+    <a href="MHome.dc.html"><i class="i i-home"></i>Home</a>
+    <a href="MDiscover.dc.html"><i class="i i-compass"></i>Discover</a>
+    <a href="MRankings.dc.html" class="on"><i class="i i-bars"></i>Rankings</a>
+    <a href="MStudio.dc.html"><i class="i i-radio"></i>Studio</a>
+    <a href="MSettings.dc.html"><i class="i i-user"></i>You</a>
+  </nav>
+  <div class="home-ind"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { mode: 'high' };
+  }
+  renderVals() {
+    const S = this.state;
+    const high = [
+      ['Nightjar', 'KR1', 1, 'NJ', 'KR', 'chal', 'Challenger 1,612 LP', 61, true],
+      ['Kestrel', 'EUW', 1, 'KS', 'EUW', 'chal', 'Challenger 1,284 LP', 58, true],
+      ['Vesper', 'KR1', 4, 'VS', 'KR', 'chal', 'Challenger 1,241 LP', 61, true],
+      ['Cairn', 'EUW', 6, 'CA', 'EUW', 'chal', 'Challenger 1,190 LP', 57, false],
+      ['Juno', 'EUW', 7, 'JN', 'EUW', 'chal', 'Challenger 1,156 LP', 56, true],
+      ['Saffi', 'EUNE', 1, 'SF', 'EUNE', 'chal', 'Challenger 1,102 LP', 59, true],
+      ['Ferro', 'NA1', 2, 'FR', 'NA', 'chal', 'Challenger 1,088 LP', 55, false],
+      ['Corvid', 'NA1', 8, 'CV', 'NA', 'chal', 'Challenger 1,060 LP', 57, true],
+      ['Vesna', 'EUW', 3, 'VN', 'EUW', 'chal', 'Challenger 1,011 LP', 56, false]
+    ];
+    const low = [
+      ['Puddle', 'EUW', 5, 'PD', 'EUW', 'iron', 'Iron IV 0 LP', 31, true],
+      ['Iso', 'EUW', 3, 'IS', 'EUW', 'iron', 'Iron IV 0 LP', 33, true],
+      ['Snailpace', 'NA1', 2, 'SP', 'NA', 'iron', 'Iron IV 0 LP', 34, false],
+      ['Lowtide', 'EUW', 6, 'LT', 'EUW', 'iron', 'Iron IV 0 LP', 35, false],
+      ['Wobble', 'BR1', 7, 'WB', 'BR', 'iron', 'Iron IV 0 LP', 36, true],
+      ['Driftwood', 'EUNE', 8, 'DW', 'EUNE', 'iron', 'Iron IV 3 LP', 37, false],
+      ['Tumble', 'KR1', 1, 'TB', 'KR', 'iron', 'Iron IV 6 LP', 38, false],
+      ['Mossling', 'EUW', 3, 'MS', 'EUW', 'iron', 'Iron IV 9 LP', 38, true],
+      ['Crumb', 'NA1', 4, 'CR', 'NA', 'iron', 'Iron IV 12 LP', 39, false]
+    ];
+    const isHigh = S.mode === 'high';
+    return {
+      theme: this.props.theme ?? 'dark',
+      hiCls: isHigh ? 'on' : '', loCls: isHigh ? '' : 'on',
+      setHigh: () => this.setState({ mode: 'high' }), setLow: () => this.setState({ mode: 'low' }),
+      rows: (isHigh ? high : low).map(([name, tag, hue, av, region, tier, lp, wr, live], i) => ({
+        name, tag, hue, av, region, tier, lp, wr, live, off: !live, pos: i + 1,
+        posCls: i < 3 ? 'c1 w600' : 'c3', ring: live ? 'on-live' : ''
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

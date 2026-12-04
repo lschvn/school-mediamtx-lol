@@ -1,0 +1,68 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-11-03T10:00:00Z" },
+  "title": "Ward",
+  "launch": { "view": "canvas", "page": "brand" },
+  "pages": [
+    { "id": "brand", "name": "Brand & system" },
+    { "id": "web", "name": "Web" },
+    { "id": "mobile", "name": "Mobile" },
+    { "id": "admin", "name": "Back office" }
+  ],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 1440, "h": 1040, "title": "Brand", "page": "brand" },
+    "SystemTokens.dc.html": { "x": 1520, "y": 0, "w": 1440, "h": 1800, "title": "Foundations", "page": "brand" },
+    "SystemComponents.dc.html": { "x": 3040, "y": 0, "w": 1440, "h": 2040, "title": "Components", "page": "brand" },
+    "Flows.dc.html": { "x": 4560, "y": 0, "w": 1840, "h": 1240, "title": "Navigation and flows", "page": "brand" },
+    "PartHeader.dc.html": { "x": 0, "y": 2460, "w": 1440, "h": 60, "title": "Part / Web header", "page": "brand" },
+    "PartAdminSide.dc.html": { "x": 1520, "y": 2460, "w": 240, "h": 900, "title": "Part / Back office sidebar", "page": "brand" },
+
+    "WebHome.dc.html": { "x": 0, "y": 0, "w": 1440, "h": 2400, "title": "Home", "page": "web", "expand": "fill" },
+    "WebDiscover.dc.html": { "x": 1520, "y": 0, "w": 1440, "h": 1760, "title": "Discover", "page": "web", "expand": "fill", "is_interactive": true },
+    "WebWatch.dc.html": { "x": 3040, "y": 0, "w": 1440, "h": 1760, "title": "Watch", "page": "web", "expand": "fill", "is_interactive": true },
+    "WebProfile.dc.html": { "x": 4560, "y": 0, "w": 1440, "h": 1640, "title": "Player profile", "page": "web", "expand": "fill" },
+    "WebRankings.dc.html": { "x": 6080, "y": 0, "w": 1440, "h": 1640, "title": "Rankings", "page": "web", "expand": "fill", "is_interactive": true },
+    "WebSearch.dc.html": { "x": 7600, "y": 0, "w": 1440, "h": 900, "title": "Search and notifications", "page": "web" },
+    "WebOnboarding.dc.html": { "x": 0, "y": 2840, "w": 1440, "h": 900, "title": "Onboarding", "page": "web", "is_interactive": true },
+    "WebGoLive.dc.html": { "x": 1520, "y": 2840, "w": 1440, "h": 1720, "title": "Go live: OBS setup", "page": "web", "expand": "fill", "is_interactive": true },
+    "WebStudio.dc.html": { "x": 3040, "y": 2840, "w": 1440, "h": 1340, "title": "Studio: live", "page": "web", "expand": "fill" },
+    "WebSettings.dc.html": { "x": 4560, "y": 2840, "w": 1440, "h": 2520, "title": "Settings", "page": "web", "expand": "fill" },
+
+    "MWelcome.dc.html": { "x": 0, "y": 0, "w": 390, "h": 844, "title": "Welcome", "page": "mobile", "radius": 44 },
+    "MConnect.dc.html": { "x": 470, "y": 0, "w": 390, "h": 844, "title": "Connect Riot account", "page": "mobile", "radius": 44 },
+    "MHome.dc.html": { "x": 940, "y": 0, "w": 390, "h": 844, "title": "Home", "page": "mobile", "radius": 44 },
+    "MDiscover.dc.html": { "x": 1410, "y": 0, "w": 390, "h": 844, "title": "Discover, filters open", "page": "mobile", "radius": 44 },
+    "MWatch.dc.html": { "x": 1880, "y": 0, "w": 390, "h": 844, "title": "Watch", "page": "mobile", "radius": 44, "is_interactive": true },
+    "MWatchLand.dc.html": { "x": 2350, "y": 0, "w": 844, "h": 390, "title": "Watch, landscape", "page": "mobile", "radius": 44 },
+    "MProfile.dc.html": { "x": 3274, "y": 0, "w": 390, "h": 844, "title": "Player profile", "page": "mobile", "radius": 44 },
+    "MRankings.dc.html": { "x": 3744, "y": 0, "w": 390, "h": 844, "title": "Rankings", "page": "mobile", "radius": 44, "is_interactive": true },
+    "MStudio.dc.html": { "x": 4214, "y": 0, "w": 390, "h": 844, "title": "Studio on phone", "page": "mobile", "radius": 44 },
+    "MSettings.dc.html": { "x": 4684, "y": 0, "w": 390, "h": 844, "title": "Settings", "page": "mobile", "radius": 44 },
+
+    "AdminOverview.dc.html": { "x": 0, "y": 0, "w": 1440, "h": 1320, "title": "Overview", "page": "admin", "expand": "fill" },
+    "AdminSessions.dc.html": { "x": 1520, "y": 0, "w": 1440, "h": 1180, "title": "Sessions", "page": "admin", "expand": "fill" },
+    "AdminInfra.dc.html": { "x": 3040, "y": 0, "w": 1440, "h": 1520, "title": "Infrastructure", "page": "admin", "expand": "fill" },
+    "AdminUsers.dc.html": { "x": 0, "y": 1940, "w": 1440, "h": 1060, "title": "Users", "page": "admin", "expand": "fill" },
+    "AdminModeration.dc.html": { "x": 1520, "y": 1940, "w": 1440, "h": 1060, "title": "Moderation", "page": "admin", "expand": "fill" },
+    "AdminSystem.dc.html": { "x": 3040, "y": 1940, "w": 1440, "h": 1160, "title": "System and audit", "page": "admin", "expand": "fill" },
+    "MAdmin.dc.html": { "x": 4560, "y": 1940, "w": 390, "h": 844, "title": "On call, phone", "page": "admin", "radius": 44 }
+  },
+  "order": [
+    "Main.dc.html", "SystemTokens.dc.html", "SystemComponents.dc.html", "Flows.dc.html", "PartHeader.dc.html", "PartAdminSide.dc.html",
+    "WebHome.dc.html", "WebDiscover.dc.html", "WebWatch.dc.html", "WebProfile.dc.html", "WebRankings.dc.html", "WebSearch.dc.html",
+    "WebOnboarding.dc.html", "WebGoLive.dc.html", "WebStudio.dc.html", "WebSettings.dc.html",
+    "MWelcome.dc.html", "MConnect.dc.html", "MHome.dc.html", "MDiscover.dc.html", "MWatch.dc.html", "MWatchLand.dc.html",
+    "MProfile.dc.html", "MRankings.dc.html", "MStudio.dc.html", "MSettings.dc.html",
+    "AdminOverview.dc.html", "AdminSessions.dc.html", "AdminInfra.dc.html", "AdminUsers.dc.html", "AdminModeration.dc.html", "AdminSystem.dc.html", "MAdmin.dc.html"
+  ],
+  "notes": {
+    "tBrand": { "x": 0, "y": -300, "text": "Ward: brand and design system", "kind": "title1", "maxW": 6400, "page": "brand" },
+    "tParts": { "x": 0, "y": 2160, "text": "Shared parts", "kind": "title1", "maxW": 1760, "page": "brand" },
+    "tWatch": { "x": 0, "y": -300, "text": "Watch: home, discovery, player, profile, rankings", "kind": "title1", "maxW": 9040, "page": "web" },
+    "tCreate": { "x": 0, "y": 2560, "text": "Create: onboarding, OBS setup, studio, settings", "kind": "title1", "maxW": 6000, "page": "web" },
+    "tMobile": { "x": 0, "y": -300, "text": "Mobile app: iOS and Android", "kind": "title1", "maxW": 5074, "page": "mobile" },
+    "tAdmin": { "x": 0, "y": -300, "text": "Back office: live operations", "kind": "title1", "maxW": 4480, "page": "admin" },
+    "tAdmin2": { "x": 0, "y": 1640, "text": "Back office: people, safety, system", "kind": "title1", "maxW": 4950, "page": "admin" }
+  },
+  "designSystems": []
+}

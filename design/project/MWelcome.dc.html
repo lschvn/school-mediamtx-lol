@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ward mobile welcome</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ward.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="w phone" style="background: #060608; color: #F4F4F5;">
+  <div class="rift cr-mid" style="opacity: .55; background-size: 380%;"></div>
+  <div style="position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(6,6,8,.35) 0%, rgba(6,6,8,.1) 35%, rgba(6,6,8,.94) 68%, #060608 100%);"></div>
+
+  <div class="safe-t"></div>
+  <div class="row" style="justify-content: center; height: 52px; position: relative;">
+    <span class="logo" style="color: #F4F4F5;"><i class="mark" style="width: 22px; height: 22px;"></i><span class="wordmark" style="font-size: 15px;">WARD</span></span>
+  </div>
+
+  <div class="row g8" style="position: absolute; top: 300px; left: 50%; transform: translateX(-50%); height: 32px; padding: 0 12px; border-radius: 8px; background: rgba(8,8,10,.82); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); font-size: 13px; white-space: nowrap;">
+    <span class="live">LIVE</span><span class="w500">1,236 games</span><span style="color: #8B8B95;">right now</span>
+  </div>
+
+  <div class="col" style="position: absolute; left: 24px; right: 24px; bottom: 40px; gap: 28px;">
+    <div class="col g12">
+      <h1 style="font-size: 40px; line-height: 42px; font-weight: 600; letter-spacing: -.04em;">League of Legends,<br>live.</h1>
+      <p class="t-b" style="color: #B8B8C0;">Watch creators and any player’s game in real time, wherever you are.</p>
+    </div>
+    <div class="col g10">
+      <a href="MConnect.dc.html" class="btn btn-xl btn-full" style="background: #F4F4F5; color: #0A0A0C;"><i class="i i-shield"></i>Sign in with Riot</a>
+      <a href="MConnect.dc.html" class="btn btn-xl btn-full" style="background: #1E1E23; color: #F4F4F5; box-shadow: inset 0 0 0 1px rgba(255,255,255,.11);"><i class="i i-mail"></i>Continue with email</a>
+      <a href="MHome.dc.html" class="btn btn-lg btn-full" style="background: transparent; color: #B8B8C0;">Browse first</a>
+    </div>
+    <p class="t-xs" style="color: #5E5E68; text-align: center;">By continuing you accept the Terms and Privacy Policy.<br>Ward isn’t endorsed by Riot Games.</p>
+  </div>
+  <div class="home-ind" style="background: #F4F4F5;"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

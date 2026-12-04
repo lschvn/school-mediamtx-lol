@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ward components</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ward.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="w" data-theme="{{theme}}" style="width: 1440px; height: 2040px; padding: 56px; display: flex; flex-direction: column; gap: 20px; background: var(--bg);">
+
+  <div class="row between" style="margin-bottom: 12px;">
+    <div class="col g8">
+      <span class="t-eye">Design system</span>
+      <h1 class="t-h1">Components</h1>
+    </div>
+    <span class="t-s c3">Shared by web, mobile and back office. One primary button per view.</span>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px;">
+    <section class="panel" style="grid-column: span 6; padding: 20px; display: flex; flex-direction: column; gap: 18px;">
+      <div class="row between"><h2 class="t-h3">Buttons</h2><span class="t-eye">36 default, 28 small, 44 large</span></div>
+      <div class="row wrapf g8">
+        <button class="btn btn-pri" type="button">Watch</button>
+        <button class="btn btn-sec" type="button">Follow</button>
+        <button class="btn btn-line" type="button"><i class="i i-share"></i>Share</button>
+        <button class="btn btn-ghost" type="button">Cancel</button>
+        <button class="btn btn-live" type="button"><i class="i i-radio"></i>Go live</button>
+        <button class="btn btn-danger" type="button">End stream</button>
+      </div>
+      <div class="row wrapf g8">
+        <button class="btn btn-pri btn-lg" type="button"><i class="i i-play"></i>Watch live</button>
+        <button class="btn btn-sec btn-sm" type="button"><i class="i i-plus i-14"></i>Follow</button>
+        <button class="btn btn-sec btn-ico" type="button" aria-label="Notifications"><i class="i i-bell"></i></button>
+        <button class="btn btn-ghost btn-ico" type="button" aria-label="More"><i class="i i-more"></i></button>
+        <button class="btn btn-line btn-sm btn-ico" type="button" aria-label="Copy"><i class="i i-copy i-14"></i></button>
+        <button class="btn btn-pri" type="button" disabled>Continue</button>
+      </div>
+      <div class="hr"></div>
+      <div class="row g24 t-xs c3 wrapf">
+        <span>Primary: white on ink, the one action</span>
+        <span>Live: red, only to start a broadcast</span>
+        <span>Hover is a wash, never movement</span>
+      </div>
+    </section>
+
+    <section class="panel" style="grid-column: span 6; padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+      <div class="row between"><h2 class="t-h3">Inputs</h2><span class="t-eye">40 tall, 16 on touch</span></div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;">
+        <label class="field"><span class="label">Riot ID</span><input class="input" value="Kestrel#EUW"><span class="hint">Name and tagline, as in the client</span></label>
+        <label class="field"><span class="label">Search</span><span class="ifield"><i class="i i-search"></i><input class="input" placeholder="Players, champions, streams"><span class="kbd">⌘K</span></span></label>
+        <div class="field"><span class="label">WHIP endpoint</span><div class="code"><span>https://edge-par-2.ward.gg/s/8f2k71qa/whip</span><button class="btn btn-ghost btn-sm btn-ico" type="button" aria-label="Copy endpoint"><i class="i i-copy i-14"></i></button></div></div>
+        <div class="field"><span class="label">Bearer token</span><div class="code"><span class="mask">••••••••••••••••••••</span><button class="btn btn-ghost btn-sm" type="button">Reveal</button><button class="btn btn-ghost btn-sm btn-ico" type="button" aria-label="Copy token"><i class="i i-copy i-14"></i></button></div></div>
+      </div>
+      <div class="row g24 wrapf">
+        <label class="row g8 t-s"><input class="cbx" type="checkbox" checked>Low latency</label>
+        <label class="row g8 t-s"><input class="cbx" type="checkbox">Show live stats</label>
+        <div class="row g10 t-s"><button class="tgl on" type="button" aria-pressed="true" aria-label="Notifications"></button>Notify when live</div>
+        <div class="row g10 grow" style="max-width: 180px;"><i class="i i-vol c3"></i><div class="range grow"><i style="width: 64%;"></i><b style="left: 64%;"></b></div></div>
+      </div>
+    </section>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px;">
+    <section class="panel" style="grid-column: span 6; padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+      <div class="row between"><h2 class="t-h3">Selection</h2><span class="t-eye">Chips filter, segments switch, tabs navigate</span></div>
+      <div class="row wrapf g8">
+        <button class="chip on" type="button">All</button>
+        <button class="chip" type="button"><i class="i i-mid i-14"></i>Mid</button>
+        <button class="chip" type="button">Challenger <span class="n">42</span></button>
+        <button class="chip" type="button">EUW</button>
+        <button class="chip" type="button">Spectate</button>
+        <button class="chip" type="button"><i class="i i-sliders i-14"></i>More filters</button>
+      </div>
+      <div class="row g12 wrapf">
+        <div class="seg"><button class="on" type="button">Highest elo</button><button type="button">Lowest elo</button></div>
+        <div class="seg"><button class="on" type="button" aria-label="Grid"><i class="i i-grid i-14"></i></button><button type="button" aria-label="List"><i class="i i-list i-14"></i></button></div>
+      </div>
+      <div class="tabs">
+        <button class="tab on" type="button">Live stats</button>
+        <button class="tab" type="button">Chat <span class="n">2.1K</span></button>
+        <button class="tab" type="button">Players</button>
+        <button class="tab" type="button">Timeline</button>
+      </div>
+    </section>
+
+    <section class="panel" style="grid-column: span 6; padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+      <div class="row between"><h2 class="t-h3">Badges and rank</h2><span class="t-eye">r1 radius, 20 tall</span></div>
+      <div class="row wrapf g8">
+        <span class="live">LIVE</span>
+        <span class="live pulse">LIVE</span>
+        <span class="tag"><i class="i i-eye"></i>12.4K</span>
+        <span class="tag mono">24:31</span>
+        <span class="tag"><i class="i i-video"></i>Creator</span>
+        <span class="tag"><i class="i i-ward"></i>Spectate</span>
+        <span class="badge">Ranked Solo</span>
+        <span class="badge badge-ok"><span class="dot"></span>Healthy</span>
+        <span class="badge badge-warn"><span class="dot"></span>Degraded</span>
+        <span class="badge badge-err"><span class="dot"></span>Down</span>
+        <span class="badge badge-blue">Victory</span>
+      </div>
+      <div class="hr"></div>
+      <div class="row wrapf" style="gap: 10px 20px;">
+        <span class="tier tier-chal t-s">Challenger 1,284 LP</span>
+        <span class="tier tier-gm t-s">Grandmaster 612 LP</span>
+        <span class="tier tier-diamond t-s">Diamond II 47 LP</span>
+        <span class="tier tier-iron t-s">Iron IV 0 LP</span>
+      </div>
+      <div class="row wrapf g16 t-s c2">
+        <span class="row g6"><i class="i i-top"></i>Top</span>
+        <span class="row g6"><i class="i i-jungle"></i>Jungle</span>
+        <span class="row g6"><i class="i i-mid"></i>Mid</span>
+        <span class="row g6"><i class="i i-bot"></i>Bot</span>
+        <span class="row g6"><i class="i i-support"></i>Support</span>
+      </div>
+    </section>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px;">
+    <section class="panel" style="grid-column: span 8; padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+      <div class="row between"><h2 class="t-h3">Stream card</h2><span class="t-eye">Creator via OBS, Spectate via Ward relay</span></div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px;">
+        <a class="sc" href="WebWatch.dc.html">
+          <div class="thumb">
+            <div class="rift cr-mid"></div>
+            <div class="tl"><span class="live">LIVE</span><span class="tag"><i class="i i-video"></i>Creator</span></div>
+            <div class="tr"><span class="tag"><i class="i i-mid"></i>Ahri</span></div>
+            <div class="bl"><span class="tag"><i class="i i-eye"></i>12.4K</span></div>
+            <div class="br"><span class="tag mono">24:31</span></div>
+          </div>
+          <div class="sc-meta">
+            <span class="av av-40 hue-1 on-live">KS</span>
+            <div class="col g2 grow">
+              <span class="t-h4 ell">Rank 1 race, day 12. No tilt today</span>
+              <span class="t-s c2 ell">Kestrel</span>
+              <div class="row g10 t-xs c3"><span class="tier tier-chal">Challenger 1,284 LP</span><span>EUW</span></div>
+            </div>
+          </div>
+        </a>
+        <a class="sc" href="WebWatch.dc.html">
+          <div class="thumb">
+            <div class="rift cr-drake"></div>
+            <div class="tl"><span class="live">LIVE</span><span class="tag"><i class="i i-ward"></i>Spectate</span></div>
+            <div class="tr"><span class="tag"><i class="i i-jungle"></i>Lee Sin</span></div>
+            <div class="bl"><span class="tag"><i class="i i-eye"></i>3.1K</span></div>
+            <div class="br"><span class="tag mono">18:02</span></div>
+          </div>
+          <div class="sc-meta">
+            <span class="av av-40 hue-3">MR</span>
+            <div class="col g2 grow">
+              <span class="t-h4 ell">Mirelle, Ranked Solo</span>
+              <span class="t-s c2 ell">Relayed by Ward, 3 min delay</span>
+              <div class="row g10 t-xs c3"><span class="tier tier-gm">Grandmaster 612 LP</span><span>KR</span></div>
+            </div>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <section class="panel" style="grid-column: span 4; padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+      <div class="row between"><h2 class="t-h3">Identity</h2><span class="t-eye">Monograms until art loads</span></div>
+      <div class="row g12" style="align-items: flex-end;">
+        <span class="av av-64 hue-1">KS</span><span class="av av-48 hue-4 on-live">VS</span><span class="av av-40 hue-3">MR</span><span class="av hue-2">OK</span><span class="av av-24 hue-6">LM</span><span class="av av-20 hue-5">TR</span>
+      </div>
+      <div class="hr"></div>
+      <span class="t-eye">Champions, Data Dragon art in production</span>
+      <div class="row g8">
+        <span class="ch ch-48">AHR</span><span class="ch ch-36 blue">LEE</span><span class="ch ch-36 red">JNX</span><span class="ch">THR</span><span class="ch ch-24">SET</span><span class="ch ch-20">GAR</span>
+      </div>
+      <div class="hr"></div>
+      <span class="t-eye">Items, 6 + trinket</span>
+      <div class="items"><span class="item f2"></span><span class="item f1"></span><span class="item f2"></span><span class="item f3"></span><span class="item f1"></span><span class="item"></span><span class="item f3" style="margin-left: 4px; border-radius: 50%;"></span></div>
+    </section>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px;">
+    <section class="panel" style="grid-column: span 7; padding: 8px 8px 12px; display: flex; flex-direction: column;">
+      <div class="row between" style="padding: 12px 12px 8px;"><h2 class="t-h3">Rows</h2><span class="t-eye">Leaderboard 56, list 48</span></div>
+      <div class="lrow" style="min-height: 56px;">
+        <span class="mono num c3" style="width: 28px;">1</span>
+        <span class="av hue-1 on-live">KS</span>
+        <div class="col grow"><span class="t-h4 ell">Kestrel <span class="c3 w500">#EUW</span></span><span class="t-xs c3">EUW, Mid</span></div>
+        <span class="tier tier-chal t-s" style="width: 170px;">Challenger 1,284 LP</span>
+        <div class="col g4" style="width: 120px;"><span class="t-xs num c2">58% of 412</span><div class="meter"><i style="width: 58%;"></i></div></div>
+        <span class="live">LIVE</span>
+      </div>
+      <div class="lrow" style="min-height: 56px;">
+        <span class="mono num c3" style="width: 28px;">2</span>
+        <span class="av hue-4">VS</span>
+        <div class="col grow"><span class="t-h4 ell">Vesper <span class="c3 w500">#KR1</span></span><span class="t-xs c3">KR, Jungle</span></div>
+        <span class="tier tier-chal t-s" style="width: 170px;">Challenger 1,241 LP</span>
+        <div class="col g4" style="width: 120px;"><span class="t-xs num c2">61% of 377</span><div class="meter"><i style="width: 61%;"></i></div></div>
+        <button class="btn btn-ghost btn-sm" type="button">Profile</button>
+      </div>
+      <div class="hr" style="margin: 6px 12px;"></div>
+      <div class="lrow">
+        <span class="av av-24 hue-2 on-live">OK</span>
+        <span class="t-s grow ell">Okon <span class="c3">on Thresh</span></span>
+        <span class="t-xs num c3">2.4K</span>
+      </div>
+      <div class="lrow">
+        <span class="av av-24 hue-6">LM</span>
+        <span class="t-s grow ell c2">Lumen <span class="c3">last live 2 h ago</span></span>
+        <i class="i i-right c3"></i>
+      </div>
+    </section>
+
+    <section class="panel" style="grid-column: span 5; padding: 20px; display: flex; flex-direction: column; gap: 18px;">
+      <div class="row between"><h2 class="t-h3">Stats</h2><span class="t-eye">Figures carry the message</span></div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;">
+        <div class="kpi"><span class="t-eye">KDA</span><span class="kpi-v">4 / 1 / 7</span><span class="kpi-s">11.0 ratio</span></div>
+        <div class="kpi"><span class="t-eye">CS</span><span class="kpi-v">206</span><span class="kpi-s">8.4 / min <span class="delta-up">+0.9</span></span></div>
+        <div class="kpi"><span class="t-eye">Gold</span><span class="kpi-v c-gold">11.2K</span><span class="kpi-s">+1.4K vs lane</span></div>
+      </div>
+      <div class="col g8">
+        <div class="row between t-xs"><span class="c-blue w500">Blue 41.8K</span><span class="c3">Team gold</span><span class="c-red w500">39.7K Red</span></div>
+        <div class="split"><i class="b" style="width: 51.3%;"></i><i class="r" style="width: 48.7%;"></i></div>
+      </div>
+      <div class="col g8">
+        <div class="row between t-xs"><span class="c3">LP, last 30 days</span><span class="num w500">+186</span></div>
+        <svg viewBox="0 0 400 64" width="100%" height="64" aria-hidden="true" style="color: var(--t1); display: block;">
+          <defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".16"></stop><stop offset="1" stop-color="currentColor" stop-opacity="0"></stop></linearGradient></defs>
+          <path d="M0 50 L30 46 L60 48 L90 40 L120 42 L150 34 L180 37 L210 30 L240 33 L270 24 L300 27 L330 18 L360 21 L400 10 L400 64 L0 64 Z" fill="url(#fade)"></path>
+          <path d="M0 50 L30 46 L60 48 L90 40 L120 42 L150 34 L180 37 L210 30 L240 33 L270 24 L300 27 L330 18 L360 21 L400 10" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"></path>
+          <circle cx="397" cy="10" r="3" fill="currentColor"></circle>
+        </svg>
+      </div>
+    </section>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px;">
+    <section class="panel" style="grid-column: span 4; padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+      <div class="row between"><h2 class="t-h3">Menu and toast</h2><span class="t-eye">Opaque, never glass</span></div>
+      <div class="pop" style="width: 248px;">
+        <div class="t-eye" style="padding: 8px 10px 6px;">Quality</div>
+        <div class="pop-i on"><span class="grow">Source</span><span class="mono t-xs c3">1080p60</span><i class="i i-check i-14"></i></div>
+        <div class="pop-i"><span class="grow">720p</span><span class="mono t-xs c3">60</span></div>
+        <div class="pop-i"><span class="grow">480p</span><span class="mono t-xs c3">30</span></div>
+        <div class="pop-i"><span class="grow">Audio only</span></div>
+        <div class="hr" style="margin: 6px 0;"></div>
+        <div class="pop-i"><span class="grow">Latency</span><span class="t-xs c3">Lowest, 0.4 s</span><i class="i i-right i-14"></i></div>
+      </div>
+      <div class="toast"><i class="i i-check c-ok"></i><span class="grow">WHIP endpoint copied</span><button class="btn btn-ghost btn-sm" type="button">Undo</button></div>
+    </section>
+
+    <section class="panel" style="grid-column: span 4; padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+      <div class="row between"><h2 class="t-h3">Empty and error</h2><span class="t-eye">One line, one action</span></div>
+      <div class="well col g12" style="align-items: center; text-align: center; padding: 28px 20px;">
+        <i class="i i-ward i-24 c3"></i>
+        <span class="t-h4">No one is live in Iron right now</span>
+        <span class="t-s c3">Follow a few players and we’ll tell you when they start.</span>
+        <button class="btn btn-sec btn-sm" type="button">Browse rankings</button>
+      </div>
+      <div class="well row g12" style="padding: 14px 16px;">
+        <i class="i i-alert c-warn"></i>
+        <div class="col grow"><span class="t-s w500">Riot did not answer in time</span><span class="t-xs c3">Live stats paused. Video is unaffected.</span></div>
+        <button class="btn btn-line btn-sm" type="button">Retry</button>
+      </div>
+    </section>
+
+    <section class="panel" style="grid-column: span 4; padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+      <div class="row between"><h2 class="t-h3">Player and tab bar</h2><span class="t-eye">Chrome over video</span></div>
+      <div class="thumb" style="border-radius: 8px;">
+        <div class="rift cr-baron"></div>
+        <div class="scrim-b"></div>
+        <div class="bl" style="left: 12px; right: 12px; bottom: 10px; gap: 4px; color: #F4F4F5;">
+          <button class="btn btn-ghost btn-sm btn-ico" type="button" aria-label="Pause" style="color: #F4F4F5;"><i class="i i-pause"></i></button>
+          <button class="btn btn-ghost btn-sm btn-ico" type="button" aria-label="Volume" style="color: #F4F4F5;"><i class="i i-vol"></i></button>
+          <span class="live" style="margin-left: 4px;">LIVE</span>
+          <span class="t-xs mono" style="color: #B8B8C0; margin-left: 6px;">0.4 s</span>
+          <span class="grow"></span>
+          <button class="btn btn-ghost btn-sm btn-ico" type="button" aria-label="Settings" style="color: #F4F4F5;"><i class="i i-cog"></i></button>
+          <button class="btn btn-ghost btn-sm btn-ico" type="button" aria-label="Fullscreen" style="color: #F4F4F5;"><i class="i i-max"></i></button>
+        </div>
+      </div>
+      <div style="position: relative; height: 64px; border-radius: 10px; overflow: hidden; background: var(--chrome); box-shadow: inset 0 0 0 1px var(--line); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));">
+        <a href="MHome.dc.html" class="col g4" style="align-items: center; justify-content: center; color: var(--t1); font-size: 10.5px; font-weight: 500;"><i class="i i-home i-20"></i>Home</a>
+        <a href="MDiscover.dc.html" class="col g4" style="align-items: center; justify-content: center; color: var(--t3); font-size: 10.5px; font-weight: 500;"><i class="i i-compass i-20"></i>Discover</a>
+        <a href="MRankings.dc.html" class="col g4" style="align-items: center; justify-content: center; color: var(--t3); font-size: 10.5px; font-weight: 500;"><i class="i i-bars i-20"></i>Rankings</a>
+        <a href="MStudio.dc.html" class="col g4" style="align-items: center; justify-content: center; color: var(--t3); font-size: 10.5px; font-weight: 500;"><i class="i i-radio i-20"></i>Studio</a>
+        <a href="MSettings.dc.html" class="col g4" style="align-items: center; justify-content: center; color: var(--t3); font-size: 10.5px; font-weight: 500;"><i class="i i-user i-20"></i>You</a>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":2040}}'>
+class Component extends DCLogic {
+  renderVals() { return { theme: this.props.theme ?? 'dark' }; }
+}
+</script>
+</body>
+</html>

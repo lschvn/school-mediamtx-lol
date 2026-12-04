@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ward mobile follow players</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ward.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="w phone" data-theme="{{theme}}">
+  <div class="safe-t"></div>
+  <div class="appbar">
+    <a href="MWelcome.dc.html" class="btn btn-ghost btn-ico" aria-label="Back"><i class="i i-left i-20"></i></a>
+    <div class="row g6"><span style="width: 18px; height: 3px; border-radius: 2px; background: var(--t1);"></span><span style="width: 18px; height: 3px; border-radius: 2px; background: var(--t1);"></span><span style="width: 18px; height: 3px; border-radius: 2px; background: var(--s4);"></span></div>
+    <a href="MHome.dc.html" class="btn btn-ghost btn-sm">Skip</a>
+  </div>
+
+  <div class="col" style="padding: 12px 20px 0; gap: 20px; flex: 1; overflow: hidden;">
+    <div class="row g12 panel" style="padding: 12px 14px;">
+      <span class="av av-40 hue-8">BS</span>
+      <div class="col grow"><span class="t-h4">Briar Signal <span class="c3 w500">#5555</span></span><span class="t-xs c3">EUW, <span class="tier tier-emerald">Emerald II</span></span></div>
+      <span class="badge badge-ok"><i class="i i-check i-12"></i>Linked</span>
+    </div>
+
+    <div class="col g8">
+      <h1 class="t-h1" style="font-size: 28px; line-height: 34px;">Follow a few players</h1>
+      <p class="t-b c2">We’ll tell you the moment they go live.</p>
+    </div>
+
+    <div class="hscroll" style="margin: 0 -20px; padding: 0 20px;">
+      <button class="chip on" type="button" style="height: 36px;">For you</button>
+      <button class="chip" type="button" style="height: 36px;"><i class="i i-mid i-14"></i>Mid</button>
+      <button class="chip" type="button" style="height: 36px;"><i class="i i-jungle i-14"></i>Jungle</button>
+      <button class="chip" type="button" style="height: 36px;"><i class="i i-top i-14"></i>Top</button>
+      <button class="chip" type="button" style="height: 36px;"><i class="i i-bot i-14"></i>Bot</button>
+      <button class="chip" type="button" style="height: 36px;"><i class="i i-support i-14"></i>Support</button>
+    </div>
+
+    <div class="col g2" style="margin: 0 -8px;">
+      <sc-for list="{{people}}" as="p" hint-placeholder-count="7">
+        <div class="lrow" style="min-height: 60px; padding: 8px;">
+          <span class="av av-40 hue-{{p.hue}} {{p.ring}}">{{p.av}}</span>
+          <div class="col grow"><span class="t-s w500 ell">{{p.name}}</span><span class="t-xs c3 ell">{{p.meta}}</span></div>
+          <button class="btn btn-sm {{p.btn}}" type="button" style="height: 34px; min-width: 92px;">{{p.label}}</button>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 20px 40px; background: var(--bg); box-shadow: 0 -1px 0 var(--line);">
+    <a href="MHome.dc.html" class="btn btn-pri btn-xl btn-full">Continue<span class="w500" style="margin-left: 4px; opacity: .62;">3 followed</span></a>
+  </div>
+  <div class="home-ind"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const f = (o, on) => ({ ...o, btn: on ? 'btn-sec' : 'btn-line', label: on ? 'Following' : 'Follow' });
+    return {
+      theme: this.props.theme ?? 'dark',
+      people: [
+        f({ av: 'KS', name: 'Kestrel', meta: 'Live now on Ahri, Challenger', hue: 1, ring: 'on-live' }, true),
+        f({ av: 'VS', name: 'Vesper', meta: 'Live now on Lee Sin, Challenger', hue: 4, ring: 'on-live' }, true),
+        f({ av: 'SF', name: 'Saffi', meta: 'Mid, Challenger, EUNE', hue: 1, ring: '' }, true),
+        f({ av: 'JN', name: 'Juno', meta: 'Mid, Challenger, EUW', hue: 7, ring: '' }, false),
+        f({ av: 'IS', name: 'Iso', meta: 'Live now, Iron to Diamond', hue: 3, ring: 'on-live' }, false),
+        f({ av: 'TR', name: 'Tarn', meta: 'Top, Grandmaster, EUW', hue: 5, ring: '' }, false),
+        f({ av: 'HD', name: 'Halden', meta: 'Top, Grandmaster, EUW', hue: 6, ring: '' }, false)
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

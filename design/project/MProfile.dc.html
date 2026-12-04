@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ward mobile profile</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ward.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="w phone" data-theme="{{theme}}">
+  <div style="position: absolute; top: 0; left: 0; right: 0; height: 200px; overflow: hidden; background: #0B0E0F;">
+    <div class="rift cr-baron" style="opacity: .5; background-size: 420%;"></div>
+    <div style="position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(10,10,12,0) 30%, var(--bg) 100%);"></div>
+  </div>
+  <div class="safe-t" style="position: relative;"></div>
+  <div class="appbar" style="position: relative;">
+    <a href="MWatch.dc.html" class="btn btn-ghost btn-ico" aria-label="Back" style="background: rgba(8,8,10,.6); color: #F4F4F5;"><i class="i i-left i-20"></i></a>
+    <button class="btn btn-ghost btn-ico" type="button" aria-label="Share" style="background: rgba(8,8,10,.6); color: #F4F4F5;"><i class="i i-share i-18"></i></button>
+  </div>
+
+  <div class="col" style="position: relative; padding: 40px 16px 0; gap: 18px;">
+    <div class="row g14" style="gap: 14px; align-items: flex-end;">
+      <span class="av av-64 hue-1 on-live" style="box-shadow: 0 0 0 3px var(--bg), 0 0 0 4.5px var(--live);">KS</span>
+      <div class="col g2 grow">
+        <span class="t-h2">Kestrel <span class="c3 w500" style="font-size: 15px;">#EUW</span></span>
+        <span class="t-xs c3">Mid, EUW, <span class="num">48.2K</span> followers</span>
+      </div>
+    </div>
+    <div class="row g8">
+      <button class="btn btn-pri btn-lg grow" type="button" style="height: 44px;"><i class="i i-heart i-14"></i>Follow</button>
+      <button class="btn btn-line btn-lg btn-ico" type="button" aria-label="Notify when live"><i class="i i-bell i-18"></i></button>
+    </div>
+
+    <a href="MWatch.dc.html" class="panel row g12" style="padding: 10px;">
+      <div class="thumb" style="width: 104px; border-radius: 6px;"><div class="rift cr-mid"></div><div class="tl" style="top: 6px; left: 6px;"><span class="live" style="height: 16px; font-size: 9px;">LIVE</span></div></div>
+      <div class="col g2 grow"><span class="t-s w500 ell">Rank 1 race, day 12</span><span class="t-xs c3">Ahri, 24:31, 12.4K watching</span></div>
+      <i class="i i-right c3"></i>
+    </a>
+
+    <div class="panel col" style="padding: 14px;">
+      <div class="row between">
+        <div class="row g12">
+          <div style="width: 44px; height: 44px; border-radius: 10px; background: var(--s2); box-shadow: inset 0 0 0 1px var(--line); display: flex; align-items: center; justify-content: center;"><span style="width: 18px; height: 18px; transform: rotate(45deg); border-radius: 3px; background: var(--chal);"></span></div>
+          <div class="col"><span class="t-h4 tier-chal">Challenger</span><span class="t-s num w500">1,284 LP</span></div>
+        </div>
+        <div class="col" style="align-items: flex-end;"><span class="t-h4 num">58%</span><span class="t-xs c3 num">239W 173L</span></div>
+      </div>
+      <svg viewBox="0 0 320 48" width="100%" height="48" aria-hidden="true" style="display: block; color: var(--t1); margin-top: 12px;">
+        <path d="M0 40 L20 37 L40 39 L60 33 L80 35 L100 30 L120 31 L140 26 L160 28 L180 22 L200 24 L220 18 L240 20 L260 14 L280 16 L300 9 L320 8" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"></path>
+        <circle cx="318" cy="8" r="3" fill="currentColor"></circle>
+      </svg>
+    </div>
+
+    <div class="tabs" style="gap: 22px;">
+      <button class="tab on" type="button" style="height: 40px;">Matches</button>
+      <button class="tab" type="button" style="height: 40px;">Broadcasts</button>
+      <button class="tab" type="button" style="height: 40px;">Champions</button>
+    </div>
+
+    <div class="col g4" style="margin-top: -6px;">
+      <sc-for list="{{matches}}" as="m" hint-placeholder-count="4">
+        <div class="row g12" style="position: relative; min-height: 60px; padding: 8px 12px 8px 16px; border-radius: 8px; background: {{m.tint}};">
+          <span style="position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; background: {{m.edge}};"></span>
+          <span class="ch ch-36">{{m.ch}}</span>
+          <div class="col grow"><span class="t-s w500 num">{{m.kda}}</span><span class="t-xs c3">{{m.ago}}, {{m.len}}</span></div>
+          <div class="col" style="align-items: flex-end;"><span class="t-s w600 num {{m.cls}}">{{m.lp}}</span><span class="t-xs c3">{{m.vod}}</span></div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <nav class="tabbar" aria-label="Main">
+    <a href="MHome.dc.html" class="on"><i class="i i-home"></i>Home</a>
+    <a href="MDiscover.dc.html"><i class="i i-compass"></i>Discover</a>
+    <a href="MRankings.dc.html"><i class="i i-bars"></i>Rankings</a>
+    <a href="MStudio.dc.html"><i class="i i-radio"></i>Studio</a>
+    <a href="MSettings.dc.html"><i class="i i-user"></i>You</a>
+  </nav>
+  <div class="home-ind"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const w = { edge: 'var(--blue)', tint: 'rgb(var(--blue-rgb) / .05)', cls: 'c-blue' };
+    const l = { edge: 'var(--red)', tint: 'rgb(var(--red-rgb) / .05)', cls: 'c-red' };
+    return {
+      theme: this.props.theme ?? 'dark',
+      matches: [
+        { ...w, ch: 'AHR', kda: '9 / 2 / 6', ago: '1 h ago', len: '28:14', lp: '+21', vod: 'VOD' },
+        { ...l, ch: 'SYL', kda: '4 / 5 / 8', ago: '2 h ago', len: '33:40', lp: '−17', vod: 'VOD' },
+        { ...w, ch: 'ORI', kda: '6 / 1 / 12', ago: '3 h ago', len: '24:02', lp: '+22', vod: 'VOD' },
+        { ...w, ch: 'AHR', kda: '7 / 3 / 9', ago: 'Yesterday', len: '31:27', lp: '+20', vod: 'VOD' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

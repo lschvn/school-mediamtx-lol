@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ward mobile watch landscape</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ward.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="w" style="position: relative; width: 844px; height: 390px; overflow: hidden; background: #000; color: #F4F4F5;">
+  <div class="rift cr-mid" style="background-size: 230%;"></div>
+  <div class="scrim-t" style="height: 40%;"></div>
+  <div class="scrim-b" style="height: 40%;"></div>
+
+  <div class="row g12" style="position: absolute; top: 14px; left: 48px; right: 48px; z-index: 1;">
+    <a href="MWatch.dc.html" class="btn btn-ghost btn-ico" aria-label="Exit fullscreen" style="color: #F4F4F5;"><i class="i i-down i-20"></i></a>
+    <div class="col grow" style="min-width: 0;">
+      <span class="t-h4 ell">Rank 1 race, day 12</span>
+      <span class="t-xs" style="color: #B8B8C0;">Kestrel, <span style="color: #F2D58A;">Challenger 1,284 LP</span></span>
+    </div>
+    <div class="row g10" style="height: 30px; padding: 0 11px; border-radius: 7px; background: rgba(8,8,10,.84); font-size: 13px; font-weight: 600;">
+      <span class="num" style="color: #5B9BFF; font-size: 15px;">14</span><span class="mono" style="color: #F4F4F5; font-weight: 500;">24:31</span><span class="num" style="color: #FF6670; font-size: 15px;">9</span>
+      <span style="width: 1px; height: 12px; background: rgba(255,255,255,.16);"></span><span class="num" style="color: #E8B65A; font-weight: 500;">+2.1K</span>
+    </div>
+    <span class="grow"></span>
+    <button class="btn btn-ghost btn-ico" type="button" aria-label="Chat" style="color: #F4F4F5;"><i class="i i-chat i-18"></i></button>
+    <button class="btn btn-ghost btn-ico" type="button" aria-label="Settings" style="color: #F4F4F5;"><i class="i i-cog i-18"></i></button>
+  </div>
+
+  <div class="col g8" style="position: absolute; right: 48px; top: 84px; width: 188px; padding: 12px; border-radius: 10px; background: rgba(8,8,10,.84); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); z-index: 1;">
+    <div class="row g8"><span class="ch ch-24 blue" style="background: #28282E; color: #B8B8C0;">AHR</span><span class="t-s w500">Ahri, 13</span></div>
+    <div class="row between t-xs"><span style="color: #8B8B95;">KDA</span><span class="num w500">4 / 1 / 7</span></div>
+    <div class="row between t-xs"><span style="color: #8B8B95;">CS</span><span class="num w500">206, 8.4/min</span></div>
+    <div class="row between t-xs"><span style="color: #8B8B95;">Gold</span><span class="num w500" style="color: #E8B65A;">11.2K</span></div>
+    <div class="row between t-xs"><span style="color: #8B8B95;">Baron</span><span class="mono">1:29</span></div>
+  </div>
+
+  <div class="col g8" style="position: absolute; left: 48px; right: 48px; bottom: 12px; z-index: 1;">
+    <div style="height: 3px; border-radius: 2px; background: #FF3B30;"></div>
+    <div class="row g4">
+      <button class="btn btn-ghost btn-ico" type="button" aria-label="Pause" style="color: #F4F4F5;"><i class="i i-pause i-20"></i></button>
+      <button class="btn btn-ghost btn-ico" type="button" aria-label="Mute" style="color: #F4F4F5;"><i class="i i-vol i-20"></i></button>
+      <span class="live" style="margin-left: 6px;">LIVE</span>
+      <span class="t-xs mono" style="color: #B8B8C0; margin-left: 8px;">0.4 s behind</span>
+      <span class="grow"></span>
+      <span class="tag" style="height: 26px;"><i class="i i-eye"></i>12,418</span>
+      <button class="btn btn-ghost btn-sm" type="button" style="color: #F4F4F5;"><i class="i i-layers i-14"></i>Stats</button>
+      <button class="btn btn-ghost btn-sm mono" type="button" style="color: #F4F4F5;">1080p60</button>
+      <button class="btn btn-ghost btn-ico" type="button" aria-label="Picture in picture" style="color: #F4F4F5;"><i class="i i-pip i-18"></i></button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

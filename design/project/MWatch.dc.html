@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ward mobile watch</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ward.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="w phone" data-theme="{{theme}}">
+  <div class="safe-t" style="background: #000;"></div>
+  <div style="position: relative; width: 390px; height: 219px; flex: none; background: #000; color: #F4F4F5; overflow: hidden;">
+    <div class="rift cr-mid" style="background-size: 260%;"></div>
+    <div class="scrim-t" style="height: 45%;"></div>
+    <div class="row between" style="position: absolute; top: 6px; left: 6px; right: 6px; z-index: 1;">
+      <a href="MHome.dc.html" class="btn btn-ghost btn-ico" aria-label="Minimize player" style="color: #F4F4F5;"><i class="i i-down i-20"></i></a>
+      <div class="row g8" style="height: 26px; padding: 0 9px; border-radius: 6px; background: rgba(8,8,10,.82); font-size: 12px; font-weight: 600;">
+        <span class="num" style="color: #5B9BFF;">14</span><span class="mono" style="color: #B8B8C0; font-weight: 500;">24:31</span><span class="num" style="color: #FF6670;">9</span>
+      </div>
+      <div class="row">
+        <button class="btn btn-ghost btn-ico" type="button" aria-label="Cast" style="color: #F4F4F5;"><i class="i i-tv i-18"></i></button>
+        <button class="btn btn-ghost btn-ico" type="button" aria-label="Settings" style="color: #F4F4F5;"><i class="i i-cog i-18"></i></button>
+      </div>
+    </div>
+    <div class="row g6" style="position: absolute; left: 12px; bottom: 12px; z-index: 1;"><span class="live">LIVE</span><span class="tag"><i class="i i-eye"></i>12.4K</span><span class="tag mono">0.4 s</span></div>
+    <a href="MWatchLand.dc.html" class="btn btn-ghost btn-ico" aria-label="Fullscreen" style="position: absolute; right: 6px; bottom: 4px; color: #F4F4F5; z-index: 1;"><i class="i i-max i-18"></i></a>
+    <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #FF3B30;"></div>
+  </div>
+
+  <div class="row g12" style="padding: 14px 16px 12px;">
+    <a href="MProfile.dc.html" class="av av-40 hue-1 on-live" aria-label="Kestrel profile">KS</a>
+    <div class="col grow">
+      <span class="t-h4 ell">Rank 1 race, day 12</span>
+      <span class="t-xs c3 ell">Kestrel, <span class="tier tier-chal">Challenger 1,284 LP</span></span>
+    </div>
+    <button class="btn btn-pri btn-sm" type="button" style="height: 34px;">Follow</button>
+  </div>
+
+  <div class="tabs" style="padding: 0 16px; gap: 22px;">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+      <button class="{{t.cls}}" type="button" onClick="{{t.pick}}" style="height: 42px;">{{t.label}}<span class="n">{{t.n}}</span></button>
+    </sc-for>
+  </div>
+
+  <sc-if value="{{isStats}}" hint-placeholder-val="{{true}}">
+    <div class="col" style="padding: 16px; gap: 18px;">
+      <div class="row g12">
+        <span class="ch ch-36 blue">AHR</span>
+        <div class="col grow"><span class="t-h4">Ahri, level 13</span><span class="t-xs c3">vs Syndra, mid lane</span></div>
+        <span class="badge">Win chance <span class="c-blue w600">64%</span></span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;">
+        <div class="well kpi" style="padding: 10px;"><span class="t-eye" style="font-size: 10px;">KDA</span><span class="t-h4 num">4/1/7</span></div>
+        <div class="well kpi" style="padding: 10px;"><span class="t-eye" style="font-size: 10px;">CS</span><span class="t-h4 num">206</span></div>
+        <div class="well kpi" style="padding: 10px;"><span class="t-eye" style="font-size: 10px;">Gold</span><span class="t-h4 num c-gold">11.2K</span></div>
+        <div class="well kpi" style="padding: 10px;"><span class="t-eye" style="font-size: 10px;">KP</span><span class="t-h4 num">79%</span></div>
+      </div>
+      <div class="col g10">
+        <div class="col g6"><div class="row between t-xs"><span class="num w500">206</span><span class="c3">CS vs lane</span><span class="num c2">188</span></div><div class="split"><i class="b" style="width: 52.3%;"></i><i class="r" style="width: 47.7%;"></i></div></div>
+        <div class="col g6"><div class="row between t-xs"><span class="num w500">41.8K</span><span class="c3">Team gold</span><span class="num c2">39.7K</span></div><div class="split"><i class="b" style="width: 51.3%;"></i><i class="r" style="width: 48.7%;"></i></div></div>
+      </div>
+      <div class="panel col" style="padding: 4px 14px;">
+        <div class="row between t-s" style="height: 40px;"><span class="c2">Dragons</span><span class="num"><span class="c-blue w600">2</span><span class="c3"> to </span><span class="c-red w600">1</span></span></div>
+        <div class="hr"></div>
+        <div class="row between t-s" style="height: 40px;"><span class="c2">Towers</span><span class="num"><span class="c-blue w600">5</span><span class="c3"> to </span><span class="c-red w600">2</span></span></div>
+        <div class="hr"></div>
+        <div class="row between t-s" style="height: 40px;"><span class="c2">Baron</span><span class="mono t-xs">spawns in 1:29</span></div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isChat}}" hint-placeholder-val="{{false}}">
+    <div class="col" style="flex: 1; min-height: 0;">
+      <div class="col g10" style="padding: 14px 16px; flex: 1; overflow: hidden; justify-content: flex-end;">
+        <sc-for list="{{chat}}" as="m" hint-placeholder-count="9">
+          <div class="t-s" style="line-height: 19px;"><span class="w600" style="margin-right: 6px;">{{m.user}}</span><span class="c2">{{m.text}}</span></div>
+        </sc-for>
+      </div>
+      <div class="row g8" style="padding: 10px 12px 40px; box-shadow: inset 0 1px 0 var(--line);">
+        <input class="input grow" placeholder="Send a message" aria-label="Chat message" style="height: 44px; font-size: 16px;">
+        <button class="btn btn-sec btn-ico btn-lg" type="button" aria-label="Send"><i class="i i-arrow i-18"></i></button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isPov}}" hint-placeholder-val="{{false}}">
+    <div class="col g10" style="padding: 16px;">
+      <span class="t-s c2">Two other players in this game are live.</span>
+      <sc-for list="{{povs}}" as="p" hint-placeholder-count="3">
+        <a href="MWatch.dc.html" class="row g12" style="padding: 8px; border-radius: 10px; background: var(--s1); box-shadow: inset 0 0 0 1px {{p.ring}};">
+          <div class="thumb" style="width: 112px; border-radius: 6px;"><div class="rift cr-{{p.crop}}"></div></div>
+          <div class="col g2 grow"><span class="t-s w500">{{p.name}}</span><span class="t-xs c3 row g4"><i class="i i-12 i-{{p.role}}"></i>{{p.champ}}, {{p.side}}</span><span class="t-xs c3">{{p.meta}}</span></div>
+        </a>
+      </sc-for>
+    </div>
+  </sc-if>
+  <div class="home-ind"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: 'stats' };
+  }
+  renderVals() {
+    const S = this.state;
+    return {
+      theme: this.props.theme ?? 'dark',
+      isStats: S.tab === 'stats', isChat: S.tab === 'chat', isPov: S.tab === 'pov',
+      tabs: [['stats', 'Live stats', ''], ['chat', 'Chat', '2.1K'], ['pov', 'POVs', '3']].map(([id, label, n]) => ({
+        label, n, cls: S.tab === id ? 'tab on' : 'tab', pick: () => this.setState({ tab: id })
+      })),
+      chat: [
+        { user: 'quietlane', text: 'that wave timing before the roam' },
+        { user: 'Halden', text: 'baron in 90, ward pixel brush' },
+        { user: 'mossy', text: '8.4 cs a minute with these roams??' },
+        { user: 'Pell', text: 'Syndra no flash for 4 minutes' },
+        { user: 'oreo_jungle', text: 'W' },
+        { user: 'Saffi', text: 'gl on the rank 1 push' },
+        { user: 'brightside', text: 'charm through minions was absurd' },
+        { user: 'lowelo_andy', text: 'learning so much, iron 2 here' },
+        { user: 'trinket', text: 'blue soul point next drake' }
+      ],
+      povs: [
+        { name: 'Kestrel', champ: 'Ahri', role: 'mid', side: 'blue', meta: 'Watching now', crop: 'mid', ring: 'var(--t1)' },
+        { name: 'Juno', champ: 'Syndra', role: 'mid', side: 'red', meta: 'Creator, 612', crop: 'baron', ring: 'var(--line)' },
+        { name: 'Ferro', champ: 'Lee Sin', role: 'jungle', side: 'red', meta: 'Spectate, 3 min delay', crop: 'jg', ring: 'var(--line)' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

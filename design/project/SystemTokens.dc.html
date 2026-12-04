@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ward foundations</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ward.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.sw{height:72px;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.swl{height:72px;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+</style>
+</helmet>
+<div class="w" data-theme="{{theme}}" style="width: 1440px; height: 1800px; padding: 56px; display: flex; flex-direction: column; gap: 40px; background: var(--bg);">
+
+  <div class="row between">
+    <div class="col g8">
+      <span class="t-eye">Foundations</span>
+      <h1 class="t-h1">Tokens</h1>
+    </div>
+    <div class="row g8">
+      <span class="badge badge-line">Dark is home</span>
+      <span class="badge badge-line">Light mirrors it</span>
+      <span class="badge badge-line mono">ward.css</span>
+    </div>
+  </div>
+
+  <section class="col g16">
+    <div class="row between"><h2 class="t-h3">Surfaces</h2><span class="t-xs c3">Dark, then light. Never nest panels; use rows and hairlines inside.</span></div>
+    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px;">
+      <div class="col g8"><div class="row g4"><div class="sw grow" style="background:#0A0A0C"></div><div class="swl grow" style="background:#F4F4F5"></div></div><span class="t-s w500">bg</span><span class="t-xs c3">Page ground</span></div>
+      <div class="col g8"><div class="row g4"><div class="sw grow" style="background:#08080A"></div><div class="swl grow" style="background:#FFFFFF"></div></div><span class="t-s w500">chrome</span><span class="t-xs c3">Header, sidebar, tab bar</span></div>
+      <div class="col g8"><div class="row g4"><div class="sw grow" style="background:#111114"></div><div class="swl grow" style="background:#FFFFFF"></div></div><span class="t-s w500">s1</span><span class="t-xs c3">Panels, cards</span></div>
+      <div class="col g8"><div class="row g4"><div class="sw grow" style="background:#17171B"></div><div class="swl grow" style="background:#F6F6F7"></div></div><span class="t-s w500">s2</span><span class="t-xs c3">Hover, popovers</span></div>
+      <div class="col g8"><div class="row g4"><div class="sw grow" style="background:#1E1E23"></div><div class="swl grow" style="background:#EDEDF0"></div></div><span class="t-s w500">s3</span><span class="t-xs c3">Controls, active nav</span></div>
+      <div class="col g8"><div class="row g4"><div class="sw grow" style="background:#28282E"></div><div class="swl grow" style="background:#E2E2E6"></div></div><span class="t-s w500">s4</span><span class="t-xs c3">Avatars, tracks</span></div>
+      <div class="col g8"><div class="row g4"><div class="sw grow" style="background:#060608"></div><div class="swl grow" style="background:#F1F1F3"></div></div><span class="t-s w500">inset</span><span class="t-xs c3">Inputs, wells</span></div>
+    </div>
+  </section>
+
+  <div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px;">
+    <section class="panel" style="grid-column: span 5; padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+      <div class="row between"><h2 class="t-h3">Text and lines</h2><span class="t-xs c3">AA on s1 in both themes</span></div>
+      <div class="col g10">
+        <div class="row between"><span class="t-b c1 w500">t1 titles, figures</span><span class="mono t-xs c3">#F4F4F5 / #0A0A0C</span></div>
+        <div class="row between"><span class="t-b c2">t2 body copy</span><span class="mono t-xs c3">#B8B8C0 / #45454D</span></div>
+        <div class="row between"><span class="t-b c3">t3 labels, meta, units</span><span class="mono t-xs c3">#8B8B95 / #67676F</span></div>
+        <div class="row between"><span class="t-b c4">t4 placeholder, disabled</span><span class="mono t-xs c3">#5E5E68 / #A2A2AA</span></div>
+      </div>
+      <div class="hr"></div>
+      <div class="col g10">
+        <div class="row g12"><span style="width: 120px; height: 1px; background: rgba(255,255,255,.07);"></span><span class="t-xs c2">line, dividers</span></div>
+        <div class="row g12"><span style="width: 120px; height: 1px; background: rgba(255,255,255,.11);"></span><span class="t-xs c2">line-2, control edges</span></div>
+        <div class="row g12"><span style="width: 120px; height: 1px; background: rgba(255,255,255,.2);"></span><span class="t-xs c2">line-3, focus, hover edge</span></div>
+      </div>
+    </section>
+
+    <section class="panel" style="grid-column: span 7; padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+      <div class="row between"><h2 class="t-h3">Signal</h2><span class="t-xs c3">Colour carries meaning, nothing else is coloured</span></div>
+      <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px;">
+        <div class="col g6"><div class="sw" style="background:#FF3B30; height: 56px;"></div><span class="t-s w500">live</span><span class="t-xs c3">Live state only</span></div>
+        <div class="col g6"><div class="sw" style="background:#5B9BFF; height: 56px;"></div><span class="t-s w500">blue</span><span class="t-xs c3">Blue side, win, ahead</span></div>
+        <div class="col g6"><div class="sw" style="background:#FF6670; height: 56px;"></div><span class="t-s w500">red</span><span class="t-xs c3">Red side, loss, behind</span></div>
+        <div class="col g6"><div class="sw" style="background:#E8B65A; height: 56px;"></div><span class="t-s w500">gold</span><span class="t-xs c3">Gold amounts</span></div>
+        <div class="col g6"><div class="sw" style="background:#3DD68C; height: 56px;"></div><span class="t-s w500">ok</span><span class="t-xs c3">Healthy, back office</span></div>
+        <div class="col g6"><div class="sw" style="background:#F5B544; height: 56px;"></div><span class="t-s w500">warn</span><span class="t-xs c3">Degraded</span></div>
+      </div>
+      <div class="hr"></div>
+      <div class="row between"><span class="t-eye">Tiers, text and crest only</span><span class="t-xs c3">Never as fills or bands</span></div>
+      <div class="row wrapf" style="gap: 10px 18px;">
+        <span class="tier tier-iron">Iron</span><span class="tier tier-bronze">Bronze</span><span class="tier tier-silver">Silver</span>
+        <span class="tier tier-gold">Gold</span><span class="tier tier-plat">Platinum</span><span class="tier tier-emerald">Emerald</span>
+        <span class="tier tier-diamond">Diamond</span><span class="tier tier-master">Master</span><span class="tier tier-gm">Grandmaster</span>
+        <span class="tier tier-chal">Challenger</span>
+      </div>
+    </section>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px;">
+    <section class="panel" style="grid-column: span 7; padding: 24px; display: flex; flex-direction: column; gap: 18px;">
+      <div class="row between"><h2 class="t-h3">Type</h2><span class="t-xs c3">Geist for everything, Geist Mono for codes, keys and eyebrows</span></div>
+      <div class="row g24" style="align-items: baseline;"><span class="mono t-xs c3" style="width: 96px; flex: none;">d1 72/72</span><span class="t-d1 ell">1,284 LP</span></div>
+      <div class="row g24" style="align-items: baseline;"><span class="mono t-xs c3" style="width: 96px; flex: none;">d2 48/52</span><span class="t-d2 ell">Watch any game</span></div>
+      <div class="row g24" style="align-items: baseline;"><span class="mono t-xs c3" style="width: 96px; flex: none;">h1 32/38</span><span class="t-h1 ell">Kestrel is live on Ahri</span></div>
+      <div class="row g24" style="align-items: baseline;"><span class="mono t-xs c3" style="width: 96px; flex: none;">h2 22/28</span><span class="t-h2 ell">Highest elo right now</span></div>
+      <div class="row g24" style="align-items: baseline;"><span class="mono t-xs c3" style="width: 96px; flex: none;">h3 16/22</span><span class="t-h3 ell">Recommended for you</span></div>
+      <div class="row g24" style="align-items: baseline;"><span class="mono t-xs c3" style="width: 96px; flex: none;">b 14/20</span><span class="t-b c2 ell">Ranked Solo, EUW, 24:31 in. Blue side up 2.1K gold.</span></div>
+      <div class="row g24" style="align-items: baseline;"><span class="mono t-xs c3" style="width: 96px; flex: none;">s 13/18</span><span class="t-s c2 ell">4 / 1 / 7, 8.4 CS/min, 71% KP</span></div>
+      <div class="row g24" style="align-items: baseline;"><span class="mono t-xs c3" style="width: 96px; flex: none;">eye 11/14</span><span class="t-eye">Live stats</span></div>
+      <div class="row g24" style="align-items: baseline;"><span class="mono t-xs c3" style="width: 96px; flex: none;">mono 12.5</span><span class="mono t-s c2 ell">whip://edge-par-2.ward.gg/s/8f2k-71qa/whip</span></div>
+      <div class="hr"></div>
+      <div class="row wrapf g24 t-xs c3">
+        <span>Titles 600, tracking −0.02 to −0.045em</span>
+        <span>Body 400, labels 500, never above 700</span>
+        <span>Every number tabular</span>
+        <span>Sentence case, verbs on buttons</span>
+      </div>
+    </section>
+
+    <div style="grid-column: span 5; display: flex; flex-direction: column; gap: 20px;">
+      <section class="panel" style="padding: 20px; display: flex; flex-direction: column; gap: 14px;">
+        <div class="row between"><h2 class="t-h3">Spacing</h2><span class="t-xs c3">4 px base</span></div>
+        <div class="row g12"><span class="mono t-xs c3" style="width: 28px;">4</span><span style="width: 4px; height: 10px; background: var(--t1); border-radius: 2px;"></span><span class="t-xs c3">icon to label</span></div>
+        <div class="row g12"><span class="mono t-xs c3" style="width: 28px;">8</span><span style="width: 8px; height: 10px; background: var(--t1); border-radius: 2px;"></span><span class="t-xs c3">inside controls</span></div>
+        <div class="row g12"><span class="mono t-xs c3" style="width: 28px;">12</span><span style="width: 12px; height: 10px; background: var(--t1); border-radius: 2px;"></span><span class="t-xs c3">list rows</span></div>
+        <div class="row g12"><span class="mono t-xs c3" style="width: 28px;">16</span><span style="width: 16px; height: 10px; background: var(--t1); border-radius: 2px;"></span><span class="t-xs c3">panel padding, mobile gutter</span></div>
+        <div class="row g12"><span class="mono t-xs c3" style="width: 28px;">24</span><span style="width: 24px; height: 10px; background: var(--t1); border-radius: 2px;"></span><span class="t-xs c3">between panels</span></div>
+        <div class="row g12"><span class="mono t-xs c3" style="width: 28px;">32</span><span style="width: 32px; height: 10px; background: var(--t1); border-radius: 2px;"></span><span class="t-xs c3">web gutter, card rows</span></div>
+        <div class="row g12"><span class="mono t-xs c3" style="width: 28px;">48</span><span style="width: 48px; height: 10px; background: var(--t1); border-radius: 2px;"></span><span class="t-xs c3">sections</span></div>
+      </section>
+
+      <section class="panel" style="padding: 20px; display: flex; flex-direction: column; gap: 14px;">
+        <div class="row between"><h2 class="t-h3">Radius and depth</h2><span class="t-xs c3">No pills, no glass</span></div>
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;">
+          <div class="col g8"><div style="height: 56px; border-radius: 4px; background: var(--s3); box-shadow: inset 0 0 0 1px var(--line-2);"></div><span class="mono t-xs c3">r1 4, badges</span></div>
+          <div class="col g8"><div style="height: 56px; border-radius: 6px; background: var(--s3); box-shadow: inset 0 0 0 1px var(--line-2);"></div><span class="mono t-xs c3">r2 6, controls</span></div>
+          <div class="col g8"><div style="height: 56px; border-radius: 10px; background: var(--s3); box-shadow: inset 0 0 0 1px var(--line-2);"></div><span class="mono t-xs c3">r3 10, panels</span></div>
+          <div class="col g8"><div style="height: 56px; border-radius: 14px; background: var(--s2); box-shadow: var(--pop);"></div><span class="mono t-xs c3">r4 14, pop</span></div>
+        </div>
+      </section>
+
+      <section class="panel" style="padding: 20px; display: flex; flex-direction: column; gap: 12px;">
+        <div class="row between"><h2 class="t-h3">Motion</h2><span class="mono t-xs c3">cubic-bezier(.2,.7,.2,1)</span></div>
+        <div class="row between t-s"><span class="c2">Hover wash, press</span><span class="mono c3">120 ms</span></div>
+        <div class="hr"></div>
+        <div class="row between t-s"><span class="c2">Tabs, toggles, menus</span><span class="mono c3">180 ms</span></div>
+        <div class="hr"></div>
+        <div class="row between t-s"><span class="c2">Sheets, player chrome</span><span class="mono c3">240 ms</span></div>
+        <div class="hr"></div>
+        <div class="row between t-s"><span class="c2">Live data swaps in place, no skeleton after first load</span><span class="mono c3">0 ms</span></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="panel" style="padding: 24px; display: flex; flex-direction: column; gap: 18px;">
+    <div class="row between"><h2 class="t-h3">Icons</h2><span class="t-xs c3">24 grid, 1.8 stroke, currentColor. 16 in rows, 18 in nav, 22 in the tab bar. Roles are filled.</span></div>
+    <div style="display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 8px;">
+      <sc-for list="{{icons}}" as="ic" hint-placeholder-count="56">
+        <div class="col g8" style="align-items: center; justify-content: center; height: 72px; border-radius: 8px; background: var(--s2);">
+          <i class="i i-20 i-{{ic}}"></i>
+          <span class="mono c3" style="font-size: 10px;">{{ic}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":1800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      theme: this.props.theme ?? 'dark',
+      icons: ['ward','search','bell','play','pause','vol','max','theater','pip','cog','sliders','filter','sort','eye',
+        'users','user','clock','calendar','heart','star','share','chat','link','ext','copy','check','plus','x',
+        'home','compass','trophy','bars','radio','video','mic','monitor','phone','qr','signal','wifi','gauge','activity',
+        'cpu','server','box','cloud','globe','terminal','key','lock','shield','flag','ban','alert','info','refresh',
+        'top','jungle','mid','bot','support','map','layers','zap','edit','trash','logout','download','mail','sun']
+    };
+  }
+}
+</script>
+</body>
+</html>

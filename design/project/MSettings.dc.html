@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ward mobile settings</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ward.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.mrow{display:flex;align-items:center;gap:12px;min-height:50px;padding:0 14px}
+</style>
+</helmet>
+<div class="w phone" data-theme="{{theme}}">
+  <div class="safe-t"></div>
+  <div class="appbar"><h1 class="t-h2">You</h1><button class="btn btn-ghost btn-sm" type="button">Edit</button></div>
+
+  <div class="col" style="padding: 4px 16px 0; gap: 18px; flex: 1; overflow: hidden;">
+    <div class="row g14" style="gap: 14px;">
+      <span class="av av-64 hue-8">BS</span>
+      <div class="col g2 grow"><span class="t-h3">Briar Signal <span class="c3 w500">#5555</span></span><span class="t-xs c3">EUW, <span class="tier tier-emerald">Emerald II 64 LP</span></span><span class="t-xs c3">Following 42, 318 followers</span></div>
+    </div>
+
+    <div class="panel col">
+      <a href="MConnect.dc.html" class="mrow"><i class="i i-link c3"></i><span class="t-s grow">Riot accounts</span><span class="t-xs c3">2 linked</span><i class="i i-right i-14 c4"></i></a>
+      <div class="hr" style="margin-left: 42px;"></div>
+      <a href="MStudio.dc.html" class="mrow"><i class="i i-key c3"></i><span class="t-s grow">Stream keys and agent</span><span class="badge badge-ok" style="height: 18px;"><span class="dot"></span>Online</span><i class="i i-right i-14 c4"></i></a>
+      <div class="hr" style="margin-left: 42px;"></div>
+      <a href="MHome.dc.html" class="mrow"><i class="i i-heart c3"></i><span class="t-s grow">Following</span><span class="t-xs c3">42</span><i class="i i-right i-14 c4"></i></a>
+    </div>
+
+    <div class="col g8">
+      <span class="t-eye" style="padding-left: 4px;">Watching</span>
+      <div class="panel col">
+        <div class="mrow"><i class="i i-zap c3"></i><span class="t-s grow">Lowest latency</span><button class="tgl on" type="button" aria-pressed="true" aria-label="Lowest latency"></button></div>
+        <div class="hr" style="margin-left: 42px;"></div>
+        <div class="mrow"><i class="i i-layers c3"></i><span class="t-s grow">Live stats overlay</span><button class="tgl on" type="button" aria-pressed="true" aria-label="Live stats overlay"></button></div>
+        <div class="hr" style="margin-left: 42px;"></div>
+        <div class="mrow"><i class="i i-signal c3"></i><span class="t-s grow">On mobile data</span><span class="t-xs c3">720p</span><i class="i i-right i-14 c4"></i></div>
+        <div class="hr" style="margin-left: 42px;"></div>
+        <div class="mrow"><i class="i i-bell c3"></i><span class="t-s grow">Notifications</span><span class="t-xs c3">Live, security</span><i class="i i-right i-14 c4"></i></div>
+      </div>
+    </div>
+
+    <div class="col g8">
+      <span class="t-eye" style="padding-left: 4px;">Appearance</span>
+      <div class="seg" style="width: 100%;"><button class="on" type="button" style="flex: 1; justify-content: center; height: 36px;"><i class="i i-moon i-14"></i>Dark</button><button type="button" style="flex: 1; justify-content: center; height: 36px;"><i class="i i-sun i-14"></i>Light</button><button type="button" style="flex: 1; justify-content: center; height: 36px;"><i class="i i-phone i-14"></i>System</button></div>
+    </div>
+
+    <div class="panel col">
+      <div class="mrow"><i class="i i-phone c3"></i><span class="t-s grow">Devices</span><span class="t-xs c3">3</span><i class="i i-right i-14 c4"></i></div>
+      <div class="hr" style="margin-left: 42px;"></div>
+      <div class="mrow"><i class="i i-logout c-red"></i><span class="t-s grow c-red">Sign out</span></div>
+    </div>
+    <span class="t-xs c4" style="text-align: center;">Ward 1.0.0 (412)</span>
+  </div>
+
+  <nav class="tabbar" aria-label="Main">
+    <a href="MHome.dc.html"><i class="i i-home"></i>Home</a>
+    <a href="MDiscover.dc.html"><i class="i i-compass"></i>Discover</a>
+    <a href="MRankings.dc.html"><i class="i i-bars"></i>Rankings</a>
+    <a href="MStudio.dc.html"><i class="i i-radio"></i>Studio</a>
+    <a href="MSettings.dc.html" class="on"><i class="i i-user"></i>You</a>
+  </nav>
+  <div class="home-ind"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return { theme: this.props.theme ?? 'dark' }; }
+}
+</script>
+</body>
+</html>
