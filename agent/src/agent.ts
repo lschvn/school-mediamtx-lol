@@ -1,0 +1,154 @@
+// PC agent: runs next to the League client and OBS, takes orders from the API.
+//   watch -> LCU launches the spectator, OBS captures the game window and publishes over WHIP
+//   stop  -> OBS stops, the spectator window is closed
+//
+// Configuration: environment variables, or agent/.env (see .env.example).
+// AGENT_DRY_RUN=1 logs the orders without touching LoL or OBS (to test the API from any machine).
+
+import { hostname } from 'node:os';
+import { defaultLolDir, launchSpectator, quitSpectator, waitForGame } from './lcu.ts';
+import { Obs, prepareScene, startWhip, stopStream } from './obs.ts';
+
+const env = (k: string, d?: string) => {
+  const v = process.env[k] ?? d;
+  if (v === undefined) {
+    console.error(`Missing ${k}. Copy agent/.env.example to agent/.env and fill it in.`);
+    process.exit(1);
+  }
+  return v;
+};
+
+const cfg = {
+  api: env('API_URL').replace(/\/+$/, ''),
+  token: env('AGENT_TOKEN'),
+  name: env('AGENT_NAME', hostname()),
+  lolDir: env('LOL_DIR', defaultLolDir()),
+  obsUrl: env('OBS_WS_URL', 'ws://127.0.0.1:4455'),
+  obsPassword: env('OBS_WS_PASSWORD', ''),
+  dryRun: env('AGENT_DRY_RUN', '') === '1',
+  video: {
+    width: Number(env('VIDEO_WIDTH', '1280')),
+    height: Number(env('VIDEO_HEIGHT', '720')),
+    fps: Number(env('VIDEO_FPS', '30')),
+    kbps: Number(env('VIDEO_KBPS', '3000')),
+  },
+};
+
+type Command =
+  | { type: 'watch'; sessionId: string; gameId: number; platformId: string; encryptionKey: string; observerHost: string; whipUrl: string }
+  | { type: 'stop'; sessionId: string };
+
+const obs = new Obs(cfg.obsUrl, cfg.obsPassword);
+const log = (...a: unknown[]) => console.log(new Date().toLocaleTimeString(), ...a);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await fetch(cfg.api + path, {
+    method,
+    headers: { 'content-type': 'application/json', 'x-agent-token': cfg.token },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(40_000),
+  });
+  if (res.status === 401) throw Object.assign(new Error('The API refused AGENT_TOKEN'), { fatal: true });
+  if (res.status === 404 && path.startsWith('/api/agent/')) throw Object.assign(new Error('unknown agent'), { reregister: true });
+  if (!res.ok) throw new Error(`API ${method} ${path}: ${res.status}`);
+  return (res.status === 204 ? null : await res.json()) as T;
+}
+
+const report = (sessionId: string, status: 'streaming' | 'error' | 'ended', error?: string) =>
+  api('POST', `/api/agent/${agentId}/events`, { sessionId, status, error }).catch((e) => log('report failed:', (e as Error).message));
+
+let agentId = '';
+let current: { sessionId: string; abort: AbortController } | null = null;
+
+async function watch(cmd: Extract<Command, { type: 'watch' }>) {
+  current?.abort.abort();
+  const abort = new AbortController();
+  current = { sessionId: cmd.sessionId, abort };
+  log(`watch ${cmd.platformId} game ${cmd.gameId} -> ${cmd.whipUrl}`);
+  if (cfg.dryRun) {
+    log('[dry run] would launch the spectator and start OBS');
+    return report(cmd.sessionId, 'streaming');
+  }
+  try {
+    await prepareScene(obs, cfg.video);
+    await quitSpectator(); // a previous game still open would block the launch
+    await launchSpectator(cfg.lolDir, cmd);
+    log('spectator launched, waiting for the game window…');
+    await waitForGame(120_000, abort.signal);
+    // Let the loading screen draw before publishing.
+    await sleep(3000);
+    if (abort.signal.aborted) return;
+    await startWhip(obs, cmd.whipUrl);
+    log('OBS is streaming');
+    await report(cmd.sessionId, 'streaming');
+  } catch (e) {
+    if (abort.signal.aborted) return;
+    log('watch failed:', (e as Error).message);
+    await stopStream(obs);
+    await report(cmd.sessionId, 'error', (e as Error).message);
+    if (current?.sessionId === cmd.sessionId) current = null;
+  }
+}
+
+async function stop(cmd: Extract<Command, { type: 'stop' }>) {
+  if (current && current.sessionId !== cmd.sessionId) return;
+  current?.abort.abort();
+  current = null;
+  log(`stop ${cmd.sessionId}`);
+  if (cfg.dryRun) return;
+  await stopStream(obs);
+  await quitSpectator();
+}
+
+async function register() {
+  const { id } = await api<{ id: string }>('POST', '/api/agent/register', { name: cfg.name, id: agentId || undefined });
+  agentId = id;
+  log(`registered as "${cfg.name}" (${id}) on ${cfg.api}`);
+}
+
+async function main() {
+  log(`LoL Watch agent${cfg.dryRun ? ' (dry run)' : ''} — LoL: ${cfg.lolDir}, OBS: ${cfg.obsUrl}`);
+  if (!cfg.dryRun) {
+    try {
+      await obs.connect();
+      log('OBS connected');
+    } catch (e) {
+      log('warning:', (e as Error).message);
+    }
+  }
+  let backoff = 1000;
+  for (;;) {
+    try {
+      if (!agentId) await register();
+      const { commands } = await api<{ commands: Command[] }>('GET', `/api/agent/${agentId}/commands`);
+      backoff = 1000;
+      for (const c of commands) {
+        // Watch runs in the background so a "stop" can arrive while the game loads.
+        if (c.type === 'watch') void watch(c);
+        else await stop(c);
+      }
+    } catch (e) {
+      const err = e as Error & { fatal?: boolean; reregister?: boolean };
+      if (err.fatal) {
+        console.error(err.message);
+        process.exit(1);
+      }
+      if (err.reregister) agentId = '';
+      log(`API unreachable (${err.message}), retrying in ${backoff / 1000}s`);
+      await sleep(backoff);
+      backoff = Math.min(backoff * 2, 30_000);
+    }
+  }
+}
+
+for (const sig of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(sig, async () => {
+    if (current) await report(current.sessionId, 'ended', 'The agent was stopped');
+    if (!cfg.dryRun) await stopStream(obs);
+    obs.close();
+    process.exit(0);
+  });
+}
+
+void main();

@@ -1,0 +1,107 @@
+// League Client Update (LCU) local API: launch and quit the spectator.
+// Credentials come from the client's lockfile: "name:pid:port:password:protocol".
+
+import { execFile } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import { request } from 'node:https';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+
+const run = promisify(execFile);
+
+export type Lockfile = { pid: number; port: number; password: string; protocol: string };
+
+export function defaultLolDir() {
+  return process.platform === 'darwin' ? '/Applications/League of Legends.app/Contents/LoL' : 'C:\\Riot Games\\League of Legends';
+}
+
+export function parseLockfile(text: string): Lockfile {
+  const [, pid, port, password, protocol] = text.trim().split(':');
+  if (!port || !password) throw new Error('Unreadable lockfile');
+  return { pid: Number(pid), port: Number(port), password, protocol: protocol || 'https' };
+}
+
+export async function readLockfile(lolDir: string): Promise<Lockfile> {
+  try {
+    return parseLockfile(await readFile(join(lolDir, 'lockfile'), 'utf8'));
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') {
+      throw new Error(`The League client is not running (no lockfile in ${lolDir}). Start it and log in.`);
+    }
+    throw e;
+  }
+}
+
+// The LCU uses a self-signed certificate on 127.0.0.1, so TLS checks are off for this one call only.
+function lcuRequest(lock: Lockfile, method: string, path: string, body?: unknown): Promise<{ status: number; text: string }> {
+  const payload = body === undefined ? undefined : JSON.stringify(body);
+  return new Promise((resolve, reject) => {
+    const req = request(
+      {
+        host: '127.0.0.1',
+        port: lock.port,
+        path,
+        method,
+        rejectUnauthorized: false,
+        timeout: 10_000,
+        headers: {
+          authorization: 'Basic ' + Buffer.from(`riot:${lock.password}`).toString('base64'),
+          accept: 'application/json',
+          ...(payload ? { 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload) } : {}),
+        },
+      },
+      (res) => {
+        let text = '';
+        res.setEncoding('utf8');
+        res.on('data', (c) => (text += c));
+        res.on('end', () => resolve({ status: res.statusCode ?? 0, text }));
+      },
+    );
+    req.on('timeout', () => req.destroy(new Error('LCU timeout')));
+    req.on('error', reject);
+    if (payload) req.write(payload);
+    req.end();
+  });
+}
+
+export type WatchOrder = { observerHost: string; encryptionKey: string; gameId: number; platformId: string };
+
+// Same call as the brief's curl: POST /lol-gameflow/v1/watch/launch with the spectator arguments.
+export async function launchSpectator(lolDir: string, o: WatchOrder) {
+  const lock = await readLockfile(lolDir);
+  const args = [`spectator ${o.observerHost} ${o.encryptionKey} ${o.gameId} ${o.platformId}`, '-UseRads', '-GameBaseDir=..'];
+  const res = await lcuRequest(lock, 'POST', '/lol-gameflow/v1/watch/launch', args);
+  if (res.status >= 300) throw new Error(`The League client refused to launch the spectator (HTTP ${res.status}) ${res.text.slice(0, 200)}`);
+}
+
+const GAME_PROCESS = process.platform === 'darwin' ? 'LeagueofLegends' : 'League of Legends.exe';
+
+export async function gameRunning(): Promise<boolean> {
+  try {
+    if (process.platform === 'win32') {
+      const { stdout } = await run('tasklist', ['/FI', `IMAGENAME eq ${GAME_PROCESS}`, '/NH']);
+      return stdout.includes(GAME_PROCESS);
+    }
+    await run('pgrep', ['-x', GAME_PROCESS]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Leaving the spectator = closing the game window; the client stays open.
+export async function quitSpectator() {
+  if (!(await gameRunning())) return;
+  if (process.platform === 'win32') await run('taskkill', ['/IM', GAME_PROCESS, '/F']).catch(() => {});
+  else await run('pkill', ['-x', GAME_PROCESS]).catch(() => {});
+}
+
+export async function waitForGame(timeoutMs: number, signal?: AbortSignal) {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    if (signal?.aborted) throw new Error('Cancelled');
+    if (await gameRunning()) return;
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  throw new Error('The spectator window did not open in time');
+}

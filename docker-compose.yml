@@ -6,15 +6,38 @@ services:
     environment:
       # Docker Desktop on macOS can't use host networking, so tell WebRTC
       # which addresses to advertise in ICE candidates. HOST_IP (in .env) is the
-      # LAN address phones use to reach this machine.
+      # address phones use to reach this machine (LAN IP, or public IP on the VM).
       MTX_WEBRTCADDITIONALHOSTS: "127.0.0.1,${HOST_IP}"
       MTX_WEBRTCLOCALUDPADDRESS: ":8189"
       MTX_WEBRTCLOCALTCPADDRESS: ":8189"
       MTX_API: "yes"
+      MTX_APIADDRESS: ":9997"
+      # The control API only trusts localhost by default; let the API container (private docker IPs) read it.
+      MTX_AUTHINTERNALUSERS_1_IPS: "127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
     ports:
-      - "8889:8889"       # WebRTC / WHIP / WHEP (HTTP)
+      - "8889:8889"       # WebRTC / WHIP / WHEP (HTTP) + browser player
       - "8189:8189/udp"   # WebRTC media (ICE UDP)
       - "8189:8189/tcp"   # WebRTC media (ICE TCP fallback)
       - "8554:8554"       # RTSP (play the stream in VLC/ffplay)
       - "8888:8888"       # HLS
-      - "9997:9997"       # Control API
+      - "127.0.0.1:9997:9997" # Control API, local only (the API container reaches it on the docker network)
+
+  api:
+    build: ./api
+    container_name: lolwatch-api
+    restart: unless-stopped
+    depends_on: [mediamtx]
+    environment:
+      RIOT_API_KEY: ${RIOT_API_KEY}
+      RIOT_PLATFORM: ${RIOT_PLATFORM:-euw1}
+      RIOT_REGION: ${RIOT_REGION:-europe}
+      AGENT_TOKEN: ${AGENT_TOKEN}
+      MEDIAMTX_PUBLIC_URL: http://${HOST_IP}:8889
+      MEDIAMTX_API_URL: http://mediamtx:9997
+    volumes:
+      - api-data:/data
+    ports:
+      - "3000:3000"
+
+volumes:
+  api-data:

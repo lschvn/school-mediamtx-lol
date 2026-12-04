@@ -32,17 +32,14 @@ export default function Welcome() {
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 24 }]}>
         <View style={{ gap: 12 }}>
           <Text style={styles.title}>League of Legends,{'\n'}live.</Text>
-          <Text style={[t.b, { color: c.t2 }]}>Watch a game streamed from a PC, in real time, from your phone.</Text>
+          <Text style={[t.b, { color: c.t2 }]}>Your friends are in game? Watch them live from your phone.</Text>
         </View>
         <View style={{ gap: 10 }}>
+          <Button size="xl" full icon="eye" label="Watch my friends" onPress={() => router.push('/friends')} />
           {last ? (
-            <>
-              <Button size="xl" full icon="zap" label={`Watch /${last.path}`} onPress={() => router.push('/watch')} />
-              <Button size="xl" full variant="sec" icon="server" label="Connect to another relay" onPress={() => router.push('/connect')} />
-            </>
-          ) : (
-            <Button size="xl" full icon="server" label="Connect to a relay" onPress={() => router.push('/connect')} />
-          )}
+            <Button size="xl" full variant="sec" icon="zap" label={`Resume /${last.path}`} onPress={() => router.push('/watch')} />
+          ) : null}
+          <Button size="lg" full variant="ghost" icon="server" label="Connect to a relay manually" onPress={() => router.push('/connect')} />
         </View>
         <Text style={[t.xs, { color: c.t4, textAlign: 'center' }]}>
           {last ? `Last relay: ${last.server.replace(/^https?:\/\//, '')}\n` : ''}Ward isn’t endorsed by Riot Games.
