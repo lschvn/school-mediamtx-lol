@@ -6,7 +6,7 @@
 // AGENT_DRY_RUN=1 logs the orders without touching LoL or OBS (to test the API from any machine).
 
 import { hostname } from 'node:os';
-import { defaultLolDir, launchSpectator, quitSpectator, waitForGame } from './lcu.ts';
+import { defaultLolDir, gameRunning, launchSpectator, quitSpectator, waitForGame } from './lcu.ts';
 import { Obs, prepareScene, startWhip, stopStream } from './obs.ts';
 
 const env = (k: string, d?: string) => {
@@ -82,12 +82,27 @@ async function watch(cmd: Extract<Command, { type: 'watch' }>) {
     await startWhip(obs, cmd.whipUrl);
     log('OBS is streaming');
     await report(cmd.sessionId, 'streaming');
+    void watchGameExit(cmd.sessionId, abort.signal);
   } catch (e) {
     if (abort.signal.aborted) return;
     log('watch failed:', (e as Error).message);
     await stopStream(obs);
     await report(cmd.sessionId, 'error', (e as Error).message);
     if (current?.sessionId === cmd.sessionId) current = null;
+  }
+}
+
+// The game window can close on its own (replay data unavailable, game over): stop OBS and tell the API.
+async function watchGameExit(sessionId: string, signal: AbortSignal) {
+  while (!signal.aborted) {
+    await sleep(5000);
+    if (signal.aborted || current?.sessionId !== sessionId) return;
+    if (await gameRunning()) continue;
+    log('the spectator window closed, stopping OBS');
+    current = null;
+    await stopStream(obs);
+    await report(sessionId, 'error', 'The spectator closed (game over or replay data unavailable)');
+    return;
   }
 }
 
