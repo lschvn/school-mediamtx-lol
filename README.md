@@ -112,6 +112,50 @@ terraform apply suppression.tfplan
 terraform state list   # doit être vide
 ```
 
+## Kubernetes (Scaleway Kapsule)
+
+L'API est répliquée (Deployment + HPA). Tous ses pods partagent PostgreSQL : sessions, amis, agents et file d'ordres
+des agents (`DATABASE_URL`). Un relais MediaMTX tourne par worker et publie 8889/tcp et 8189/udp sur le nœud.
+Chaque session garde son relais : l'API choisit le pod MediaMTX prêt le moins chargé (`RELAYS=kubernetes`)
+et donne à OBS et au téléphone l'IP publique de son nœud.
+
+Droits IAM sur le projet : `KubernetesFullAccess`, `PrivateNetworksFullAccess`, `RelationalDatabasesFullAccess`,
+`ContainerRegistryFullAccess`.
+
+```powershell
+# 1. Cluster, worker, PostgreSQL privé, registre
+cd infra-kapsule
+copy terraform.tfvars.example terraform.tfvars    # equipe, version_k8s
+terraform init ; terraform validate
+terraform plan -out=creation.tfplan ; terraform apply creation.tfplan
+terraform output -raw kubeconfig > ..\kubeconfig   # ignoré par git
+cd ..
+
+# 2. Accès au cluster
+$env:KUBECONFIG = (Resolve-Path .\kubeconfig).Path
+kubectl get nodes -o wide
+kubectl create namespace lol
+kubectl config set-context --current --namespace=lol
+
+# 3. Image de l'API dans le registre (namespace public : pas d'imagePullSecrets)
+$image = "$(terraform -chdir=infra-kapsule output -raw registry)/lol-api:tp1"
+$env:SCW_SECRET_KEY | docker login rg.fr-par.scw.cloud -u nologin --password-stdin
+docker buildx build --platform linux/amd64 -t $image --push api
+
+# 4. Secret (copier k8s/secret.example.yaml en k8s/secret.yaml, ignoré par git)
+#    DATABASE_URL = terraform -chdir=infra-kapsule output -raw database_url
+kubectl apply -f k8s/secret.yaml -f k8s/rbac.yaml -f k8s/mediamtx.yaml -f k8s/api.yaml -f k8s/hpa-api.yaml
+kubectl rollout status deployment/api ; kubectl get pods -o wide ; kubectl get hpa
+```
+
+App web et `API_URL` de l'agent : `http://IP_DU_NŒUD:30080`. Le groupe de sécurité des nœuds doit laisser entrer 30080/tcp,
+8889/tcp et 8189/udp.
+
+Test de charge (HPA) : `docker run --rm -i -e URL=http://IP_DU_NŒUD:30080/api/load grafana/k6 run - < k8s/charge.js`,
+et dans un autre terminal `kubectl get hpa -w`.
+
+Fin de séance : `terraform -chdir=infra-kapsule plan -destroy -out=suppression.tfplan` puis `terraform -chdir=infra-kapsule apply suppression.tfplan`.
+
 ## Notes de test (Windows, LoL, OBS 32)
 
 - Le spectateur ne peut charger une partie qu'environ 3 min après son début (délai spectateur), et plus du tout une fois
