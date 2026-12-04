@@ -71,7 +71,47 @@ cd api && npm install && npm test
 cd agent && npm install && npm test
 ```
 
-## Suite du brief
+## Déploiement (Scaleway + Terraform)
 
-Héberger : VM décrite avec Terraform qui lance ce `docker-compose.yml`, `HOST_IP` = IP publique.
-Ports : 3000/tcp, 8889/tcp, 8189/tcp+udp.
+`infra/` décrit une VM Linux (DEV1-M, Ubuntu Noble, SBS 20 Go / 5 000 IOPS), son IP publique, un security group
+(22 depuis l'IP admin ; 80, 3000, 8889, 8189 tcp et 8189 udp) et une clé SSH. Au démarrage, cloud-init installe
+Docker, clone ce dépôt, écrit le `.env` (`HOST_IP` = IP publique) et lance `docker compose up -d --build`
+(l'app web est aussi publiée sur le port 80).
+
+```powershell
+# Identifiants Scaleway (Console > IAM > API keys) dans la session PowerShell
+$env:SCW_ACCESS_KEY = "..." ; $env:SCW_SECRET_KEY = "..."
+$env:SCW_DEFAULT_PROJECT_ID = "..." ; $env:SCW_DEFAULT_ORGANIZATION_ID = "..."
+# Secrets de l'app, jamais dans git
+$env:TF_VAR_riot_api_key = "RGAPI-..." ; $env:TF_VAR_agent_token = "..."
+
+ssh-keygen -t ed25519 -f $HOME\.ssh\lolwatch_ed25519
+cd infra
+copy terraform.tfvars.example terraform.tfvars   # team_id, admin_cidr (curl.exe -4 ifconfig.me)/32, clé .pub
+terraform init
+terraform fmt ; terraform validate
+terraform plan -out=creation.tfplan               # relire avant d'appliquer : ça coûte de l'argent
+terraform apply creation.tfplan
+terraform output                                  # public_ip, web_url, api_url, mediamtx_base_url
+```
+
+Ensuite, dans `agent/.env` : `API_URL` = la valeur de `api_url`, puis relancer l'agent. Dans l'app mobile, régler l'adresse API
+sur la même URL. Contrôles : `terraform plan` doit afficher *No changes* ; sur la VM (`ssh root@IP`),
+`cloud-init status --wait`, `cd /opt/lol && docker compose ps` et `docker compose logs --tail=50`.
+
+La clé Riot de dev expire toutes les 24 h : la mettre à jour dans `/opt/lol/.env` sur la VM puis `docker compose up -d`.
+
+**En fin de séance, obligatoire :**
+
+```powershell
+terraform plan -destroy -out=suppression.tfplan
+terraform apply suppression.tfplan
+terraform state list   # doit être vide
+```
+
+## Notes de test (Windows, LoL, OBS 32)
+
+- Le spectateur ne peut charger une partie qu'environ 3 min après son début (délai spectateur), et plus du tout une fois
+  qu'elle est finie (Riot la liste encore quelques minutes). Dans ces deux cas, le jeu affiche « Chargement des données spectateur
+  impossible » : l'agent coupe alors OBS et passe la session en erreur.
+- `/lol-gameflow/v1/watch/launch` avec les arguments du brief fonctionne. `/lol-spectator/v1/spectate/launch` renvoie une erreur 500 côté Riot.
