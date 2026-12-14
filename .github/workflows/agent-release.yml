@@ -1,5 +1,5 @@
 # Builds the stream-PC agent as standalone executables and attaches them to a GitHub Release.
-# Trigger: push a tag agent-v* (git tag agent-v1.0.0 && git push origin agent-v1.0.0), or run it by hand.
+# Trigger: push a tag agent-v* (git tag agent-v1.0.1 && git push origin agent-v1.0.1), or run it by hand.
 # The executables carry no address and no token (public repo): they ask for them on the first launch.
 name: Agent executables
 
@@ -13,8 +13,8 @@ permissions:
 
 jobs:
   build:
-    # macOS runner: the Mac executables get the ad-hoc signature Apple Silicon requires to run.
-    runs-on: macos-latest
+    # Bun signs the macOS executables itself (ad-hoc), as Apple Silicon requires, even when cross-compiling.
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -26,7 +26,6 @@ jobs:
           bun build agent/src/agent.ts --compile --minify --target=bun-windows-x64 --outfile dist/LoLWatch-Agent-windows.exe
           bun build agent/src/agent.ts --compile --minify --target=bun-darwin-arm64 --outfile dist/LoLWatch-Agent-mac-arm64
           bun build agent/src/agent.ts --compile --minify --target=bun-darwin-x64 --outfile dist/LoLWatch-Agent-mac-x64
-          codesign --force --sign - dist/LoLWatch-Agent-mac-arm64 dist/LoLWatch-Agent-mac-x64
           ls -lh dist
       - name: Publish release
         env:
