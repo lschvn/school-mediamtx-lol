@@ -154,7 +154,77 @@ App web et `API_URL` de l'agent : `http://IP_DU_NŒUD:30080`. `infra-kapsule/fir
 Test de charge (HPA) : `docker run --rm -i -e URL=http://IP_DU_NŒUD:30080/api/load grafana/k6 run - < k8s/charge.js`,
 et dans un autre terminal `kubectl get hpa -w`.
 
-Fin de séance : `terraform -chdir=infra-kapsule plan -destroy -out=suppression.tfplan` puis `terraform -chdir=infra-kapsule apply suppression.tfplan`.
+## Supervision et autoscaling vidéo (Prometheus, Grafana, Adapter)
+
+Prometheus collecte le CPU de l'API et le débit sortant de chaque relais MediaMTX. Prometheus Adapter expose ce débit
+(`lol_relay_bps`, en bit/s) à Kubernetes : le HPA `mediamtx` ajoute un relais quand il dépasse 4 Mbit/s en moyenne,
+et l'autoscaler du pool Kapsule (1 à 3 workers) ajoute une VM quand ce relais reste Pending (un relais par nœud).
+
+Versions utilisées : chart `kube-prometheus-stack` **96.2.1**, chart `prometheus-adapter` **5.4.4**.
+
+| Fichier | Rôle |
+|---|---|
+| `k8s/prometheus-values.yaml` | Valeurs Helm : Alertmanager désactivé, Grafana importe les dashboards de tous les namespaces |
+| `k8s/podmonitor.yaml` | Prometheus interroge chaque relais sur le port `metrics` (9998, interne au cluster) toutes les 15 s |
+| `k8s/debit.yaml` | Règle `lol_relay_bps` = 8 × rate(`paths_outbound_bytes`), 0 pour un relais joignable sans spectateur |
+| `k8s/dashboard.yaml` / `k8s/grafana-dashboard.json` | Dashboard Grafana : CPU API par pod, débit par relais, pods API disponibles |
+| `k8s/adapter-values.yaml` | Valeurs Helm de Prometheus Adapter : `lol_relay_bps` par pod |
+| `k8s/hpa-video.yaml` | HPA des relais, 1 à 3, cible 4M bit/s par pod, pas de baisse automatique |
+
+```powershell
+# 1. Prometheus + Grafana (namespace obs)
+helm repo add pc https://prometheus-community.github.io/helm-charts
+helm repo update
+helm upgrade --install mon pc/kube-prometheus-stack -n obs --create-namespace --version 96.2.1 -f k8s/prometheus-values.yaml
+kubectl get pods -n obs
+kubectl -n obs port-forward svc/prometheus-operated 9090:9090      # http://localhost:9090, Status > Targets, requête up
+
+# 2. Métriques des relais, règle de débit, dashboard
+kubectl apply -f k8s/podmonitor.yaml -f k8s/debit.yaml -f k8s/dashboard.yaml
+#    Prometheus : paths_outbound_bytes puis lol_relay_bps (0 au repos, > 0 pendant une lecture)
+
+# 3. Grafana (utilisateur admin)
+kubectl -n obs get secret mon-grafana -o jsonpath="{.data.admin-password}" |
+  % { [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($_)) }
+kubectl -n obs port-forward svc/mon-grafana 3000:80                # http://localhost:3000, dashboard « LoL Watch »
+
+# 4. Prometheus Adapter, puis vérifier la métrique dans l'API Kubernetes
+helm upgrade --install adapt pc/prometheus-adapter -n obs --version 5.4.4 -f k8s/adapter-values.yaml
+kubectl get apiservice | Select-String custom.metrics
+kubectl get --raw "/apis/custom.metrics.k8s.io/v1beta1/namespaces/lol/pods/*/lol_relay_bps"
+
+# 5. HPA vidéo
+kubectl apply -f k8s/hpa-video.yaml
+kubectl get hpa mediamtx -w
+```
+
+Avec un seul worker, le deuxième relais demandé reste Pending (anti-affinité). Le pool est déjà en autoscaling
+(`infra-kapsule/main.tf` : `min_size = 1`, `max_size = 3`, `ignore_changes = [size]`). Sur un cluster créé avant ce changement :
+
+```powershell
+terraform -chdir=infra-kapsule plan -out=pool.plan
+terraform -chdir=infra-kapsule apply pool.plan
+kubectl get nodes -w
+kubectl get pods -l app=mediamtx -o wide -w     # deuxième terminal : deux relais Ready sur deux workers
+```
+
+Ouvrir ensuite une nouvelle session : l'API la place sur le relais le moins chargé, le QR code porte l'IP de l'autre worker
+et le premier flux continue.
+
+### Fin de séance
+
+Exporter le dashboard (JSON) et les courbes, puis :
+
+```powershell
+kubectl config current-context
+kubectl -n lol delete hpa api mediamtx
+helm uninstall adapt mon -n obs
+kubectl delete namespace lol obs
+terraform -chdir=infra-kapsule plan -destroy -out=fin.plan
+terraform -chdir=infra-kapsule show fin.plan
+terraform -chdir=infra-kapsule apply fin.plan
+terraform -chdir=infra-kapsule state list    # doit être vide
+```
 
 ## Notes de test (Windows, LoL, OBS 32)
 

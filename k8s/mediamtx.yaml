@@ -41,7 +41,7 @@ metadata:
   namespace: lol
   labels: {app: mediamtx}
 spec:
-  replicas: 1
+  # No "replicas": the HPA (hpa-video.yaml) sets it.
   # hostPort: the old pod must free 8889/8189 before the new one starts.
   strategy: {type: Recreate}
   selector:

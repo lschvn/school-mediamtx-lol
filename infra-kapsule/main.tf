@@ -15,12 +15,20 @@ resource "scaleway_k8s_pool" "workers" {
   cluster_id  = scaleway_k8s_cluster.lol.id
   name        = "workers-${var.equipe}"
   node_type   = "DEV1-M"
+  # Kapsule's autoscaler adds a worker when a relay pod stays Pending (max one relay per node).
   size        = 1
-  autoscaling = false
+  min_size    = 1
+  max_size    = 3
+  autoscaling = true
   # Local disk of the DEV1-M: no Block Storage permission needed.
   root_volume_type = "l_ssd"
   # Pods are rescheduled on the new node before the old one goes away.
   wait_for_pool_ready = true
+
+  # The autoscaler owns size after creation.
+  lifecycle {
+    ignore_changes = [size]
+  }
 }
 
 # Managed PostgreSQL on the cluster's private network: shared state of the API pods.

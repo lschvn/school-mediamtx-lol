@@ -1,0 +1,8 @@
+# helm upgrade --install mon pc/kube-prometheus-stack -n obs --create-namespace --version 96.2.1 -f k8s/prometheus-values.yaml
+alertmanager:
+  enabled: false
+grafana:
+  sidecar:
+    dashboards:
+      # Import every ConfigMap labelled grafana_dashboard=1 (k8s/dashboard.yaml).
+      searchNamespace: ALL
