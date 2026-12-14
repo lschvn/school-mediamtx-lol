@@ -8,7 +8,7 @@ import { execFile, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, posix, win32 } from 'node:path';
 import { promisify } from 'node:util';
 
 const run = promisify(execFile);
@@ -17,9 +17,10 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export const OBS_PORT = 4455;
 
 export function obsConfigDir(platform = process.platform, env = process.env, home = homedir()) {
-  if (platform === 'win32') return join(env.APPDATA ?? join(home, 'AppData', 'Roaming'), 'obs-studio');
-  if (platform === 'darwin') return join(home, 'Library', 'Application Support', 'obs-studio');
-  return join(env.XDG_CONFIG_HOME ?? join(home, '.config'), 'obs-studio');
+  // Separators of the target platform, not of the machine running the code (tests run everywhere).
+  if (platform === 'win32') return win32.join(env.APPDATA ?? win32.join(home, 'AppData', 'Roaming'), 'obs-studio');
+  if (platform === 'darwin') return posix.join(home, 'Library', 'Application Support', 'obs-studio');
+  return posix.join(env.XDG_CONFIG_HOME ?? posix.join(home, '.config'), 'obs-studio');
 }
 
 const WIN_OBS = [
