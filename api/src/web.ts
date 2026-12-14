@@ -22,7 +22,16 @@ export function webPage() {
 .row .name{flex:1;min-width:0;font-weight:600}.row .name small{display:block;font-weight:500}
 #add{display:flex;gap:8px;margin-bottom:8px}
 .err{color:var(--loss);font-size:var(--fs-small);min-height:16px;margin-bottom:4px}
-.qr{width:220px;height:220px;margin:4px auto 8px;padding:10px;background:#fff;border-radius:var(--r-md);box-shadow:var(--media-cast)}
+.qr{width:200px;height:200px;margin:12px auto 4px;padding:10px;background:#fff;border-radius:var(--r-md);box-shadow:var(--media-cast)}
+.shead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.shead h3{min-width:0;overflow-wrap:anywhere}
+.shead .badge{max-width:100%;white-space:normal;height:auto;min-height:22px;line-height:1.3}
+.page-head{flex-wrap:wrap;row-gap:8px}.page-head .page-context{white-space:normal}
+.player{position:relative;aspect-ratio:16/9;overflow:hidden;background:var(--ink-0);border-radius:var(--r-md);box-shadow:var(--inset-shadow)}
+.player video{display:block;width:100%;height:100%;object-fit:contain;background:var(--ink-0)}
+.player .wait{position:absolute;inset:0;display:grid;place-items:center;margin:0;max-width:none;padding:16px;text-align:center;font-size:var(--fs-small);color:var(--text-3);background:var(--ink-0)}
+[hidden]{display:none!important}
+.share{margin-top:12px}.share summary{cursor:pointer;font-size:var(--fs-small);font-weight:600;color:var(--text-2);padding:6px 0;list-style-position:inside}.share summary:hover{color:var(--text-1)}
+.share dl{margin-top:8px}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;margin:12px 0 0}dt{font-size:var(--fs-small);color:var(--text-3)}dd{margin:0;min-width:0}dd code{word-break:break-all}
 .page-wrap{padding:32px 0 48px}
 </style></head><body class="ground-page">
@@ -80,28 +89,79 @@ async function loadAgents() {
   $('#agents').innerHTML = '<i></i>' + (on.length ? \`\${on.length} PC en ligne · \${free.length} libre(s)\` : 'Aucun PC agent connecté');
 }
 
-const labels = { pending: ['En attente d’un PC', 'warn'], launching: ['Lancement du spectateur (délai Riot de 2 à 3 min)', 'warn'], streaming: ['En direct', 'brand'], ended: ['Terminée', ''], error: ['Erreur', 'loss'] };
+const labels = { pending: ['En attente d’un PC', 'warn'], launching: ['Lancement du spectateur', 'warn'], streaming: ['Connexion au flux', 'warn'], ended: ['Terminée', ''], error: ['Erreur', 'loss'] };
+const hints = { pending: 'Tous les PC de stream sont occupés : la partie démarre dès qu’un PC se libère.', launching: 'Riot impose parfois un délai de 2 à 3 minutes avant d’ouvrir le spectateur.', streaming: 'Le PC envoie la vidéo, le lecteur se connecte…' };
 
+// WHEP player in the page. It lives outside the panel's 3-second refresh so the video never restarts.
+let pc = null, pcFor = null, retry = null;
+function stopPlayer() {
+  clearTimeout(retry); retry = null;
+  if (pc) pc.close();
+  pc = null; pcFor = null;
+  const v = $('#video'); if (v) v.srcObject = null;
+}
+async function startPlayer(whep, id) {
+  if (pcFor === id) return;
+  stopPlayer(); pcFor = id;
+  const peer = new RTCPeerConnection();
+  pc = peer;
+  peer.addTransceiver('video', { direction: 'recvonly' });
+  peer.addTransceiver('audio', { direction: 'recvonly' });
+  peer.ontrack = (e) => { const v = $('#video'); if (v && v.srcObject !== e.streams[0]) { v.srcObject = e.streams[0]; v.play().catch(() => {}); } };
+  const again = () => { if (pc === peer) { stopPlayer(); retry = setTimeout(loadSession, 3000); } };
+  peer.onconnectionstatechange = () => { if (['failed', 'disconnected'].includes(peer.connectionState)) again(); };
+  try {
+    await peer.setLocalDescription(await peer.createOffer());
+    // Send the offer once the candidates are gathered (at most 2 s): MediaMTX gets them all at once.
+    await new Promise((r) => { if (peer.iceGatheringState === 'complete') return r(); peer.onicegatheringstatechange = () => peer.iceGatheringState === 'complete' && r(); setTimeout(r, 2000); });
+    const res = await fetch(whep, { method: 'POST', headers: { 'content-type': 'application/sdp' }, body: peer.localDescription.sdp });
+    if (!res.ok) throw new Error('WHEP ' + res.status);
+    await peer.setRemoteDescription({ type: 'answer', sdp: await res.text() });
+  } catch { again(); }
+}
+
+let shown = null, lastActive = null;
 async function loadSession() {
   if (!current) return;
   let s;
-  try { s = await api('/api/sessions/' + current); } catch { current = null; localStorage.removeItem('session'); return; }
-  const [label, tone] = labels[s.status];
+  try { s = await api('/api/sessions/' + current); } catch { current = null; localStorage.removeItem('session'); stopPlayer(); return; }
+  const active = ['pending', 'launching', 'streaming'].includes(s.status);
+  // The friends list says « Rejoindre » while a session runs: refresh it as soon as this one ends.
+  if (!active && lastActive === s.id) loadFriends();
+  lastActive = active ? s.id : null;
   const live = s.status === 'streaming' && s.publishing;
-  $('#session').innerHTML = \`
-    <div class="spread"><h3>\${esc(s.riotId)}</h3><span class="badge lg \${live ? 'brand' : tone}"><i></i>\${live ? 'En direct' : label}</span></div>
+  if (shown !== s.id) {
+    shown = s.id; stopPlayer();
+    $('#session').innerHTML = \`
+      <div class="shead" id="shead"></div>
+      <div class="player" id="playerBox"><video id="video" playsinline autoplay muted controls></video><p class="wait" id="wait"></p></div>
+      <div id="sinfo"></div>\`;
+  }
+  const playing = live && $('#video').srcObject;
+  const [label, tone] = playing ? ['En direct', 'brand'] : labels[s.status];
+  const set = (sel, html) => { const el = $(sel); if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; return true; } return false; };
+  set('#shead', \`<h3>\${esc(s.riotId)}</h3><span class="badge lg \${tone}"><i></i>\${label}</span>\`);
+  $('#playerBox').hidden = !active;
+  $('#wait').hidden = !!playing;
+  $('#wait').textContent = hints[s.status] ?? '';
+  if (live) startPlayer(s.urls.whep, s.id); else stopPlayer();
+  const changed = set('#sinfo', \`
     \${s.error ? '<p class="err">' + esc(s.error) + '</p>' : ''}
-    \${['pending','launching','streaming'].includes(s.status) ? \`
-      <img class="qr" src="\${s.qr}" alt="QR code du lecteur">
-      <p class="quiet" style="text-align:center;margin:0 auto">Scanne pour regarder sur ton téléphone</p>
-      <dl>
-        <dt>Lecteur</dt><dd><a href="\${s.urls.player}" target="_blank"><code>\${esc(s.urls.player)}</code></a></dd>
-        <dt>WHEP</dt><dd><code>\${esc(s.urls.whep)}</code></dd>
-        <dt>WHIP</dt><dd><code>\${esc(s.urls.whip)}</code></dd>
-        <dt>Partie</dt><dd><code>\${s.platformId} \${s.gameId}</code></dd>
-      </dl>
-      <div class="panel-foot"><button class="btn danger" id="stop">Arrêter la diffusion</button></div>\` : ''}\`;
-  $('#stop')?.addEventListener('click', async () => { await api('/api/sessions/' + s.id, { method: 'DELETE' }); loadSession(); loadFriends(); });
+    \${active ? \`
+      <details class="share">
+        <summary>Ouvrir sur un autre appareil</summary>
+        <img class="qr" src="\${s.qr}" alt="QR code du lecteur">
+        <dl>
+          <dt>Lecteur</dt><dd><a href="\${s.urls.player}" target="_blank"><code>\${esc(s.urls.player)}</code></a></dd>
+          <dt>WHEP</dt><dd><code>\${esc(s.urls.whep)}</code></dd>
+          <dt>Partie</dt><dd><code>\${s.platformId} \${s.gameId}</code></dd>
+        </dl>
+      </details>
+      <div class="panel-foot"><button class="btn danger" id="stop">Arrêter la diffusion</button></div>\` : ''}\`);
+  if (!changed) return;
+  if ($('.share') && localStorage.getItem('share') === '1') $('.share').open = true;
+  $('.share')?.addEventListener('toggle', (e) => localStorage.setItem('share', e.target.open ? '1' : '0'));
+  $('#stop')?.addEventListener('click', async () => { stopPlayer(); await api('/api/sessions/' + s.id, { method: 'DELETE' }); loadSession(); loadFriends(); });
 }
 
 $('#add').addEventListener('submit', async (e) => {
