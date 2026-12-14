@@ -33,6 +33,7 @@ du jeu et l'envoie à un relais vidéo **MediaMTX** dans le cloud, et le **tél�
 5. [Fin de séance : tout supprimer](#5-fin-de-séance--tout-supprimer)
 6. [Dépannage](#6-dépannage)
 7. [Référence](#7-référence)
+8. [Correspondance avec le sujet (PDF)](#8-correspondance-avec-le-sujet-pdf)
 
 ---
 
@@ -41,7 +42,7 @@ du jeu et l'envoie à un relais vidéo **MediaMTX** dans le cloud, et le **tél�
 | Rôle | Machine | Ce qu'il fait |
 |---|---|---|
 | **Admin** | Un Mac (ou PC) | Crée le cluster, déploie l'app, distribue le `.env` des PC de stream, regarde Grafana. Seul à avoir les accès Scaleway et Kubernetes. |
-| **PC de stream** | Windows avec LoL + OBS | Fait tourner **un agent**. Quand quelqu'un clique sur « Regarder », l'API lui confie la partie : il lance le spectateur et diffuse. Un PC = une partie à la fois. |
+| **PC de stream** | Windows ou Mac avec LoL + OBS | Fait tourner **un agent**. Son compte Riot doit être **ami** avec les joueurs regardés (règle Riot). Quand quelqu'un clique sur « Regarder », l'API lui confie la partie : il lance le spectateur et diffuse. Un PC = une partie à la fois. |
 | **Spectateur** | Téléphone ou navigateur | Ouvre l'app, ajoute ses amis (`Pseudo#TAG`) et regarde ceux qui sont « Live ». Rien à installer. |
 
 ---
@@ -65,12 +66,12 @@ Aucune installation (ni Node.js, ni git) : un seul fichier à lancer.
 
 | Système | Téléchargement |
 |---|---|
-| Windows | [LoLWatch-Agent-windows.exe](https://github.com/lschvn/school-mediamtx-lol/releases/download/agent-v1.1.0/LoLWatch-Agent-windows.exe) |
-| Mac Apple Silicon (M1 à M4) | [LoLWatch-Agent-mac-arm64](https://github.com/lschvn/school-mediamtx-lol/releases/download/agent-v1.1.0/LoLWatch-Agent-mac-arm64) |
-| Mac Intel | [LoLWatch-Agent-mac-x64](https://github.com/lschvn/school-mediamtx-lol/releases/download/agent-v1.1.0/LoLWatch-Agent-mac-x64) |
+| Windows | [LoLWatch-Agent-windows.exe](https://github.com/lschvn/school-mediamtx-lol/releases/download/agent-v1.2.0/LoLWatch-Agent-windows.exe) |
+| Mac Apple Silicon (M1 à M4) | [LoLWatch-Agent-mac-arm64](https://github.com/lschvn/school-mediamtx-lol/releases/download/agent-v1.2.0/LoLWatch-Agent-mac-arm64) |
+| Mac Intel | [LoLWatch-Agent-mac-x64](https://github.com/lschvn/school-mediamtx-lol/releases/download/agent-v1.2.0/LoLWatch-Agent-mac-x64) |
 
 1. Installer [OBS](https://obsproject.com) 30 ou plus. Pas besoin de l'ouvrir : l'agent s'occupe de tout.
-2. Lancer le client LoL et se connecter.
+2. Lancer le client LoL et se connecter, avec un compte **ami** des joueurs à regarder (voir plus bas).
 3. Double-cliquer sur l'agent. Au premier lancement, il demande :
    l'**adresse de l'API** et le **jeton des agents**, donnés par l'admin (les deux premières lignes de
    `dist/agent.env`, voir ci-dessus).
@@ -78,9 +79,11 @@ Aucune installation (ni Node.js, ni git) : un seul fichier à lancer.
    Les réponses sont gardées dans `~/.lolwatch-agent.env` : supprimer ce fichier pour tout redemander (par exemple
    après une recréation du cluster).
 
-**OBS se configure tout seul.** Au démarrage, l'agent active le serveur WebSocket d'OBS (port 4455, avec un mot de passe
+**OBS se configure tout seul.** Si OBS n'a jamais été ouvert sur ce PC, l'agent crée sa configuration de départ
+(sans l'assistant de premier lancement ni la fenêtre de mise à jour). Ensuite, à chaque démarrage, il active le serveur WebSocket d'OBS (port 4455, avec un mot de passe
 qu'il génère et relit), met la sortie en mode *Simple*, puis lance OBS (ou le relance s'il était ouvert et qu'il fallait
-changer un réglage). Pendant une diffusion, il crée la scène « LoL Watch » qui capture la fenêtre du jeu et règle
+changer un réglage). Pendant une diffusion, il crée la scène « LoL Watch » qui capture le jeu (capture de jeu sous Windows, capture de
+l'application sous macOS) et règle
 720p, 30 i/s, 3 000 kb/s et l'envoi WHIP. Personne n'a à ouvrir les menus d'OBS. `OBS_SETUP=0` désactive ce
 comportement (il faut alors activer le WebSocket à la main et renseigner `OBS_WS_PASSWORD`).
 
@@ -95,17 +98,18 @@ comportement (il faut alors activer le WebSocket à la main et renseigner `OBS_W
   du compte connecté au client LoL. Ajouter en ami, sur ce compte, les joueurs que l'équipe veut regarder.
 
 Le repo est public : ces exécutables ne contiennent **ni adresse ni jeton**. Pour en publier une nouvelle version :
-`git tag agent-v1.2.0 && git push origin agent-v1.2.0` (GitHub Actions les construit et les attache à la Release),
-puis remplacer `agent-v1.1.0` par le nouveau tag dans les liens ci-dessus.
+`git tag agent-v1.3.0 && git push origin agent-v1.3.0` (GitHub Actions les construit et les attache à la Release),
+puis remplacer `agent-v1.2.0` par le nouveau tag dans les liens ci-dessus.
 Pour un usage interne, `./scripts/build-agent.sh` construit des exécutables avec l'adresse et le jeton du cluster
 déjà intégrés, dans `dist/agent/` : à ne jamais publier.
 
-### PC de stream, depuis le code : 3 étapes
+### PC de stream, depuis le code (Windows)
 
 **Une seule fois :**
 
 1. Installer [OBS](https://obsproject.com) 30 ou plus (pas besoin de l'ouvrir).
-2. Récupérer le projet et le `.env` :
+2. Sur le compte Riot de ce PC, ajouter en ami les joueurs à regarder.
+3. Récupérer le projet et le `.env` :
    ```
    git clone https://github.com/lschvn/school-mediamtx-lol.git
    ```
@@ -117,7 +121,8 @@ déjà intégrés, dans `dist/agent/` : à ne jamais publier.
 1. Lancer le client League of Legends et se connecter.
 2. Double-cliquer sur **`agent\LANCER-AGENT.bat`** et laisser la fenêtre ouverte.
 
-Au premier lancement, il installe Node.js tout seul. Ensuite il ne pose plus de question. Le PC apparaît sous son nom Windows, et l'agent redémarre tout seul s'il s'arrête.
+S'il ne trouve pas Node.js 23.6 ou plus (même si un Node plus ancien ou nvm passe en premier), il installe la
+version LTS tout seul. Ensuite il ne pose plus de question. Le PC apparaît sous son nom Windows, et l'agent redémarre tout seul s'il s'arrête.
 
 ### Spectateur
 
@@ -137,10 +142,14 @@ Tout se fait depuis le poste admin. Compter environ 20 minutes, dont 10 d'attent
 ### 3.1 Outils
 
 ```bash
-brew install hashicorp/tap/terraform helm scw kubectl
+brew install hashicorp/tap/terraform helm scw kubectl                       # Mac
+winget install Hashicorp.Terraform Helm.Helm Kubernetes.kubectl Git.Git    # Windows
 ```
 
-Il faut aussi Docker (Docker Desktop ou OrbStack) démarré.
+Il faut aussi Docker (Docker Desktop ou OrbStack) démarré. Sous Windows, lancer les commandes `bash` de ce README
+et les scripts de `scripts/` dans **Git Bash**. Sans `scw`, se connecter au registre avec la *Secret key* :
+`echo -n "$SCW_SECRET_KEY" | docker login rg.fr-par.scw.cloud -u nologin --password-stdin` (en PowerShell, le
+retour à la ligne ajouté au mot de passe fait échouer la connexion).
 
 ### 3.2 Identifiants Scaleway
 
@@ -372,10 +381,36 @@ Identifiants dans `SCW_*`, secrets dans `TF_VAR_riot_api_key` et `TF_VAR_agent_t
 ```bash
 cd api && npm install && npm test
 cd agent && npm install && npm test
+# Tests à deux instances de l'API sur PostgreSQL :
+docker run -d --rm --name lol-pg -e POSTGRES_PASSWORD=test -p 5433:5432 postgres:16-alpine
+cd api && TEST_DATABASE_URL=postgres://postgres:test@127.0.0.1:5433/postgres npm test
 ```
 
-### Notes (Windows, LoL, OBS 32)
+### Notes (Windows, LoL, OBS)
 
+- Testé le 14/12/2026 sur Windows 11, client LoL du jour, OBS 32.2.2 (y compris en partant d'un OBS jamais ouvert),
+  cluster Kapsule 1.37.4. macOS : code relu, pas testé sur une vraie machine.
 - `/lol-gameflow/v1/watch/launch` avec les arguments du brief fonctionne. `/lol-spectator/v1/spectate/launch` renvoie
   une erreur 500 côté Riot.
+- Riot n'autorise plus le mode spectateur que sur les parties des amis en ligne du compte connecté : sinon le jeu
+  affiche « Échec de la connexion au serveur Spectateur ».
 - Si le spectateur ne peut pas charger la partie, l'agent coupe OBS et passe la session en erreur.
+
+---
+
+## 8. Correspondance avec le sujet (PDF)
+
+| Diapo | Demandé | Où | Vérifié |
+|---|---|---|---|
+| 2 | OBS → MediaMTX en WHIP, lecteur WebRTC | `docker-compose.yml` | Lecture navigateur (local et réseau local) |
+| 3-6 | Agent : partie via l'API Riot, spectateur via la LCU, ordres en ligne, scène OBS, 720p 30 i/s 3 000 kb/s, QR code | `agent/`, `api/` | Chaîne complète jusqu'au relais, arrêt automatique |
+| 11-17 | VM Scaleway avec Terraform, cloud-init, Compose, destruction | `infra/` | Déployée puis détruite (clé SSH par cloud-init et SSD local : pas de droits IAM ni Block Storage) |
+| 19-20 | Cluster Kapsule, kubeconfig, registre | `infra-kapsule/` | Cluster créé, image poussée |
+| 21-22 | Deployment API, PostgreSQL privé, NodePort 30080, session gardée au remplacement du pod | `k8s/api.yaml`, `api/src/pgstore.ts` | Oui |
+| 23-24 | Relais MediaMTX : hostPort, anti-affinité, IP publique du nœud, relais attribué par session | `k8s/mediamtx.yaml`, `api/src/relays.ts` | Oui (2 sessions sur 2 relais : test automatique seulement) |
+| 25-27 | HPA CPU 60 %, 1 à 6 pods, charge k6 sur un calcul local | `k8s/hpa-api.yaml`, `k8s/charge.js`, `/api/load` | 1 → 6 pods, 0 erreur, retour à 1 |
+| 29-32 | Prometheus et Grafana (Helm), PodMonitor, dashboard à 3 panneaux | `k8s/prometheus-values.yaml`, `podmonitor.yaml`, `dashboard.yaml` | Oui |
+| 34-36 | Règle `lol_relay_bps`, Prometheus Adapter, métrique lisible par Kubernetes | `k8s/debit.yaml`, `adapter-values.yaml` | Oui |
+| 37 | HPA vidéo à 4 Mbit/s, sans descente automatique | `k8s/hpa-video.yaml` | 9 Mbit/s → 3 relais |
+| 39 | Pool de 1 à 3 workers, autoscaler Kapsule | `infra-kapsule/main.tf` | 2 nœuds ajoutés en 2 min, 3 relais sur 3 machines |
+| 40 | Export du dashboard et destruction | `k8s/grafana-dashboard.json`, section 5 | Oui, rien ne reste sur Scaleway

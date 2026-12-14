@@ -1,6 +1,7 @@
 # Builds the stream-PC agent as standalone executables and attaches them to a GitHub Release.
 # Trigger: push a tag agent-v* (git tag agent-v1.0.1 && git push origin agent-v1.0.1), or run it by hand.
 # The executables carry no address and no token (public repo): they ask for them on the first launch.
+# OBS needs no setup: the agent configures it.
 name: Agent executables
 
 on:
@@ -35,4 +36,4 @@ jobs:
           if [ "${GITHUB_REF_TYPE}" != "tag" ]; then TAG="agent-$(date -u +%Y%m%d-%H%M)"; fi
           gh release create "$TAG" dist/LoLWatch-Agent-* --target "$GITHUB_SHA" --latest \
             --title "Agent LoL Watch $TAG" \
-            --notes "Agent des PC de stream, sans Node.js. Windows : LoLWatch-Agent-windows.exe. Mac Apple Silicon : LoLWatch-Agent-mac-arm64. Mac Intel : LoLWatch-Agent-mac-x64. Au premier lancement : adresse de l'API et jeton (donnés par l'admin), puis mot de passe WebSocket d'OBS."
+            --notes "Agent des PC de stream, sans Node.js. Windows : LoLWatch-Agent-windows.exe. Mac Apple Silicon : LoLWatch-Agent-mac-arm64. Mac Intel : LoLWatch-Agent-mac-x64. Au premier lancement : adresse de l'API et jeton (donnés par l'admin). OBS est configuré par l'agent (il suffit de l'installer). Le compte Riot du PC doit être ami avec les joueurs regardés."
