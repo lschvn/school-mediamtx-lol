@@ -69,15 +69,20 @@ Aucune installation (ni Node.js, ni git) : un seul fichier à lancer.
 | Mac Apple Silicon (M1 à M4) | [LoLWatch-Agent-mac-arm64](https://github.com/lschvn/school-mediamtx-lol/releases/latest/download/LoLWatch-Agent-mac-arm64) |
 | Mac Intel | [LoLWatch-Agent-mac-x64](https://github.com/lschvn/school-mediamtx-lol/releases/latest/download/LoLWatch-Agent-mac-x64) |
 
-1. Préparer OBS une fois (serveur WebSocket activé, voir « depuis le code » ci-dessous).
-2. Lancer le client LoL et se connecter, ouvrir OBS.
+1. Installer [OBS](https://obsproject.com) 30 ou plus et l'ouvrir une fois (c'est tout pour OBS).
+2. Lancer le client LoL et se connecter.
 3. Double-cliquer sur l'agent. Au premier lancement, il demande :
-   - l'**adresse de l'API** et le **jeton des agents**, donnés par l'admin (les deux premières lignes de
-     `dist/agent.env`, voir ci-dessus) ;
-   - le **mot de passe WebSocket d'OBS**.
+   l'**adresse de l'API** et le **jeton des agents**, donnés par l'admin (les deux premières lignes de
+   `dist/agent.env`, voir ci-dessus).
 
    Les réponses sont gardées dans `~/.lolwatch-agent.env` : supprimer ce fichier pour tout redemander (par exemple
    après une recréation du cluster).
+
+**OBS se configure tout seul.** Au démarrage, l'agent active le serveur WebSocket d'OBS (port 4455, avec un mot de passe
+qu'il génère et relit), met la sortie en mode *Simple*, puis lance OBS (ou le relance s'il était ouvert et qu'il fallait
+changer un réglage). Pendant une diffusion, il crée la scène « LoL Watch » qui capture la fenêtre du jeu et règle
+720p, 30 i/s, 3 000 kb/s et l'envoi WHIP. Personne n'a à ouvrir les menus d'OBS. `OBS_SETUP=0` désactive ce
+comportement (il faut alors activer le WebSocket à la main et renseigner `OBS_WS_PASSWORD`).
 
 - **Windows** : SmartScreen peut afficher « Windows a protégé votre ordinateur » → *Informations complémentaires* →
   *Exécuter quand même*.
@@ -94,10 +99,8 @@ déjà intégrés, dans `dist/agent/` : à ne jamais publier.
 
 **Une seule fois :**
 
-1. Installer [OBS](https://obsproject.com) 30 ou plus.
-2. Dans OBS : **Outils → Paramètres du serveur WebSocket** → cocher *Activer* (port 4455) et noter le mot de passe.
-   Puis **Paramètres → Sortie → Mode : Simple**.
-3. Récupérer le projet et le `.env` :
+1. Installer [OBS](https://obsproject.com) 30 ou plus et l'ouvrir une fois.
+2. Récupérer le projet et le `.env` :
    ```
    git clone https://github.com/lschvn/school-mediamtx-lol.git
    ```
@@ -107,11 +110,9 @@ déjà intégrés, dans `dist/agent/` : à ne jamais publier.
 **À chaque fois :**
 
 1. Lancer le client League of Legends et se connecter.
-2. Ouvrir OBS.
-3. Double-cliquer sur **`agent\LANCER-AGENT.bat`** et laisser la fenêtre ouverte.
+2. Double-cliquer sur **`agent\LANCER-AGENT.bat`** et laisser la fenêtre ouverte.
 
-Au premier lancement, il installe Node.js tout seul et demande le mot de passe WebSocket d'OBS. Ensuite il ne pose
-plus de question. Le PC apparaît sous son nom Windows, et l'agent redémarre tout seul s'il s'arrête.
+Au premier lancement, il installe Node.js tout seul. Ensuite il ne pose plus de question. Le PC apparaît sous son nom Windows, et l'agent redémarre tout seul s'il s'arrête.
 
 ### Spectateur
 
@@ -286,7 +287,8 @@ Après une recréation, l'IP et le `AGENT_TOKEN` changent : relancer `./scripts/
 |---|---|---|
 | « Fichier agent\\.env introuvable » | Le `.env` n'est pas au bon endroit, ou s'appelle `.env.txt` | Le placer dans `agent\` sous le nom exact `.env` |
 | « The League client is not running » | LoL pas lancé, ou installé ailleurs | Lancer LoL. Sinon ajouter `LOL_DIR=D:\...\League of Legends` dans `agent\.env` |
-| Erreur d'authentification OBS | Mauvais mot de passe WebSocket | Supprimer la ligne `OBS_WS_PASSWORD` de `agent\.env` et relancer |
+| « OBS n'a jamais été lancé sur ce PC » | OBS pas installé, ou jamais ouvert | Installer OBS 30+, l'ouvrir une fois, relancer l'agent |
+| OBS se ferme et se rouvre au démarrage de l'agent | Normal la première fois | L'agent active le serveur WebSocket et le mode Simple, puis relance OBS |
 | « The API refused AGENT_TOKEN » | Le cluster a été recréé | Récupérer le nouveau `.env` auprès de l'admin |
 | « Chargement des données spectateur impossible » | Partie commencée il y a moins de 3 min, ou déjà finie | Attendre quelques minutes, ou choisir une partie en cours |
 | Aucun ami n'apparaît « Live » | Clé Riot absente ou expirée (24 h) | Mettre une nouvelle clé dans `k8s/secret.yaml` (voir 3.4) |

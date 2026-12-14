@@ -7,10 +7,22 @@
 
 import { hostname } from 'node:os';
 import { loadConfig, pauseBeforeExit, savedFile } from './config.ts';
+import { setupObs } from './obs-setup.ts';
 import { defaultLolDir, gameRunning, launchSpectator, quitSpectator, waitForGame } from './lcu.ts';
 import { Obs, prepareScene, startWhip, stopStream } from './obs.ts';
 
 await loadConfig();
+
+// Local OBS: enable its WebSocket server and Simple output mode, start it, and use the password it was given.
+// OBS_SETUP=0 keeps OBS untouched (then OBS_WS_PASSWORD must be set by hand).
+const obsUrl0 = process.env.OBS_WS_URL ?? 'ws://127.0.0.1:4455';
+if (process.env.AGENT_DRY_RUN !== '1' && process.env.OBS_SETUP !== '0' && /^wss?:\/\/(127\.0\.0\.1|localhost)[:/]/.test(obsUrl0)) {
+  try {
+    process.env.OBS_WS_PASSWORD = await setupObs((...a) => console.log(new Date().toLocaleTimeString(), ...a));
+  } catch (e) {
+    console.error((e as Error).message);
+  }
+}
 
 const missing: string[] = [];
 const env = (k: string, d?: string) => {

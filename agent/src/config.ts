@@ -6,7 +6,7 @@
 //   2. .env in the current folder, then next to the executable
 //   3. ~/.lolwatch-agent.env (answers saved on the first launch)
 //   4. values baked into the executable at build time (API_URL, AGENT_TOKEN)
-// If OBS_WS_PASSWORD is still unknown and someone is at the keyboard, it is asked once and saved in (3).
+// If API_URL or AGENT_TOKEN is still unknown and someone is at the keyboard, they are asked once and saved in (3).
 
 import { existsSync, readFileSync, appendFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -72,13 +72,7 @@ export async function loadConfig() {
   await ask('API_URL', "Adresse de l'API, donnée par l'admin (ex. http://IP:30080).", 'API_URL : ', (v) =>
     /^https?:\/\/\S+$/.test(v) ? null : 'Adresse invalide, elle commence par http://');
   await ask('AGENT_TOKEN', "Jeton des agents, donné par l'admin.", 'AGENT_TOKEN : ', (v) => (v ? null : 'Le jeton est obligatoire.'));
-  if (process.env.AGENT_DRY_RUN !== '1') {
-    await ask(
-      'OBS_WS_PASSWORD',
-      "OBS > Outils > Paramètres du serveur WebSocket : cocher « Activer », puis « Afficher les informations de connexion ».",
-      "Mot de passe du serveur WebSocket d'OBS (Entrée si l'authentification est désactivée) : ",
-    );
-  }
+  // The OBS WebSocket password is not asked: obs-setup.ts configures OBS and reads it back.
   if (asked.length) console.log(`\nEnregistré dans ${savedFile} (supprimer ce fichier pour tout redemander).\n`);
 }
 
