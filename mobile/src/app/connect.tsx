@@ -3,11 +3,11 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, IconName } from '../components/Icon';
-import { Badge, Button, Panel } from '../components/ui';
+import { Badge, Button, Ground, well } from '../components/ui';
 import { defaultServer, loadRelay, normalizePath, normalizeServer, probe, saveRelay, whepUrl } from '../relay';
 import { c, f, r, t } from '../theme';
 
-// Relay address form, laid out like the mockup's MConnect screen.
+// Relay address form: two wells and the one main action.
 export default function Connect() {
   const insets = useSafeAreaInsets();
   const [server, setServer] = useState(defaultServer());
@@ -37,11 +37,12 @@ export default function Connect() {
   }
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <Ground>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={[styles.appbar, { marginTop: insets.top }]}>
         <Button variant="ghost" icon="left" onPress={() => router.back()} />
         <View style={styles.steps}>
-          <View style={[styles.step, { backgroundColor: c.t1 }]} />
+          <View style={[styles.step, { backgroundColor: c.brand }]} />
           <View style={[styles.step, { backgroundColor: c.s4 }]} />
         </View>
         <View style={{ width: 36 }} />
@@ -49,32 +50,33 @@ export default function Connect() {
 
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <View style={{ gap: 8 }}>
-          <Text style={[t.h1, { fontSize: 28, lineHeight: 34 }]}>Connect to a relay</Text>
-          <Text style={[t.b, { color: c.t2 }]}>Enter the address of the MediaMTX server the PC is streaming to.</Text>
+          <Text style={t.h1}>Se connecter à un relais</Text>
+          <Text style={t.b}>L’adresse du serveur MediaMTX vers lequel le PC diffuse.</Text>
         </View>
 
-        <Field label="Server" icon="server" value={server} onChangeText={setServer} placeholder="192.168.1.20:8889" keyboardType="url" hint="IP or host of the relay. Port 8889 is added if missing." />
-        <Field label="Stream path" icon="link" value={path} onChangeText={setPath} placeholder="live" hint="The path OBS publishes to, e.g. /live/whip → live." />
+        <Field label="Serveur" icon="server" value={server} onChangeText={setServer} placeholder="192.168.1.20:8889" keyboardType="url" hint="IP ou nom du relais. Le port 8889 est ajouté s’il manque." />
+        <Field label="Chemin du flux" icon="link" value={path} onChangeText={setPath} placeholder="live" hint="Le chemin où OBS publie, par exemple /live/whip → live." />
 
         <View style={{ gap: 8 }}>
-          <Text style={t.eye}>Playback address</Text>
-          <Panel style={{ padding: 14 }}>
+          <Text style={t.label}>Adresse de lecture</Text>
+          <View style={[well, { padding: 14 }]}>
             <Text style={styles.url} selectable>{valid ? whepUrl(relay) : '—'}</Text>
-          </Panel>
+          </View>
         </View>
 
         {error ? (
           <View style={styles.error}>
-            <Badge tone="err" label="Unreachable" dot />
-            <Text style={[t.s, { color: c.t2 }]}>{error}</Text>
+            <Badge tone="err" label="Injoignable" dot />
+            <Text style={t.s}>{error}</Text>
           </View>
         ) : null}
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        <Button size="xl" full label={checking ? 'Checking the relay' : 'Connect'} loading={checking} disabled={!valid} onPress={connect} />
+        <Button size="xl" full label={checking ? 'Vérification du relais' : 'Se connecter'} loading={checking} disabled={!valid} onPress={connect} />
       </View>
     </KeyboardAvoidingView>
+    </Ground>
   );
 }
 
@@ -84,8 +86,8 @@ function Field({
   const [focus, setFocus] = useState(false);
   return (
     <View style={{ gap: 6 }}>
-      <Text style={[t.xs, { fontFamily: f.medium, color: c.t2 }]}>{label}</Text>
-      <View style={[styles.ifield, focus && { borderColor: c.line3 }]}>
+      <Text style={t.label}>{label}</Text>
+      <View style={[styles.ifield, focus && { borderColor: c.brand }]}>
         <Icon name={icon} size={16} color={c.t3} />
         <TextInput
           {...input}
@@ -93,26 +95,25 @@ function Field({
           autoCapitalize="none"
           autoCorrect={false}
           placeholderTextColor={c.t4}
-          selectionColor={c.t1}
+          selectionColor={c.brand}
           onFocus={() => setFocus(true)}
           onBlur={() => setFocus(false)}
           style={styles.input}
         />
       </View>
-      <Text style={[t.xs, { color: c.t3 }]}>{hint}</Text>
+      <Text style={t.xs}>{hint}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: c.bg },
   appbar: { height: 52, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   steps: { flexDirection: 'row', gap: 6 },
   step: { width: 18, height: 3, borderRadius: 2 },
   body: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24, gap: 22 },
-  ifield: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, borderRadius: r.r2, backgroundColor: c.inset, borderWidth: 1, borderColor: c.line2 },
+  ifield: { ...well, height: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12 },
   input: { flex: 1, height: '100%', color: c.t1, fontFamily: f.regular, fontSize: 16 },
   url: { fontFamily: f.mono, fontSize: 12, lineHeight: 18, color: c.t1 },
-  error: { gap: 8, padding: 14, borderRadius: r.r3, backgroundColor: 'rgba(255,102,112,0.06)', borderWidth: 1, borderColor: 'rgba(255,102,112,0.2)' },
-  footer: { paddingHorizontal: 20, paddingTop: 16, backgroundColor: c.bg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line2 },
+  error: { gap: 8, padding: 14, borderRadius: r.md, backgroundColor: c.s1 },
+  footer: { paddingHorizontal: 20, paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line },
 });

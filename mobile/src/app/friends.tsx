@@ -4,7 +4,7 @@ import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleS
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { addFriend, Friend, gameClock, getFriends, loadApi, normalizeApi, queueName, removeFriend, saveApi, watchFriend } from '../api';
 import { Icon } from '../components/Icon';
-import { Badge, Button, LiveTag, Panel } from '../components/ui';
+import { Badge, Button, Ground, LiveTag, Panel, well } from '../components/ui';
 import { c, f, r, t } from '../theme';
 
 // Friends list: who is in game right now, and one tap to watch them.
@@ -75,7 +75,7 @@ export default function Friends() {
       setRiotId('');
       await refresh();
     } catch (e) {
-      Alert.alert('Could not add', (e as Error).message);
+      Alert.alert('Ajout impossible', (e as Error).message);
     } finally {
       setAdding(false);
     }
@@ -88,7 +88,7 @@ export default function Friends() {
       await watchFriend(api, fr.puuid);
       router.push('/watch');
     } catch (e) {
-      Alert.alert('Could not start the stream', (e as Error).message);
+      Alert.alert('Diffusion impossible', (e as Error).message);
     } finally {
       setOpening(null);
     }
@@ -96,9 +96,9 @@ export default function Friends() {
 
   function remove(fr: Friend) {
     if (!api) return;
-    Alert.alert('Remove friend', fr.riotId, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove', style: 'destructive', onPress: () => removeFriend(api, fr.puuid).then(refresh).catch(() => {}) },
+    Alert.alert('Retirer cet ami', fr.riotId, [
+      { text: 'Annuler', style: 'cancel' },
+      { text: 'Retirer', style: 'destructive', onPress: () => removeFriend(api, fr.puuid).then(refresh).catch(() => {}) },
     ]);
   }
 
@@ -106,55 +106,55 @@ export default function Friends() {
   const offline = friends?.filter((x) => !x.live) ?? [];
 
   return (
-    <View style={styles.screen}>
+    <Ground>
       <View style={[styles.appbar, { marginTop: insets.top }]}>
         <Button variant="ghost" icon="left" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-        <Text style={t.h4}>Friends</Text>
+        <Text style={t.h4}>Amis</Text>
         <Button variant="ghost" icon="server" onPress={() => setEditingApi((v) => !v)} />
       </View>
 
       <ScrollView
         contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 24 }]}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl tintColor={c.t2} refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await refresh(); setRefreshing(false); }} />}>
+        refreshControl={<RefreshControl tintColor={c.brand} refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await refresh(); setRefreshing(false); }} />}>
         {editingApi ? (
           <Panel style={{ padding: 14, gap: 10 }}>
-            <Text style={t.eye}>API address</Text>
+            <Text style={t.label}>Adresse de l’API</Text>
             <Input value={apiDraft} onChangeText={setApiDraft} placeholder="192.168.1.20:3000" keyboardType="url" onSubmitEditing={applyApi} />
-            <Button label="Save" onPress={applyApi} disabled={!apiDraft.trim()} />
+            <Button variant="sec" label="Enregistrer" onPress={applyApi} disabled={!apiDraft.trim()} />
           </Panel>
         ) : null}
 
         <View style={styles.addRow}>
           <View style={{ flex: 1 }}>
-            <Input value={riotId} onChangeText={setRiotId} placeholder="Name#TAG" onSubmitEditing={add} returnKeyType="done" />
+            <Input value={riotId} onChangeText={setRiotId} placeholder="Pseudo#TAG" onSubmitEditing={add} returnKeyType="done" />
           </View>
           <Button icon="check" size="lg" loading={adding} disabled={!riotId.includes('#')} onPress={add} />
         </View>
 
         {error ? (
           <View style={styles.error}>
-            <Badge tone="err" label="API unreachable" dot />
-            <Text style={[t.s, { color: c.t2 }]}>{error}</Text>
+            <Badge tone="err" label="API injoignable" dot />
+            <Text style={t.s}>{error}</Text>
           </View>
         ) : null}
 
-        {friends === null && !error ? <ActivityIndicator color={c.t2} style={{ marginTop: 24 }} /> : null}
+        {friends === null && !error ? <ActivityIndicator color={c.brand} style={{ marginTop: 24 }} /> : null}
 
         {live.length ? (
           <View style={{ gap: 8 }}>
-            <Text style={t.eye}>In game · {live.length}</Text>
+            <Text style={t.label}>En partie · {live.length}</Text>
             {live.map((fr) => (
-              <Pressable key={fr.puuid} onPress={() => watch(fr)} onLongPress={() => remove(fr)} style={({ pressed }) => [styles.card, styles.cardLive, pressed && { opacity: 0.85 }]}>
+              <Pressable key={fr.puuid} onPress={() => watch(fr)} onLongPress={() => remove(fr)} style={({ pressed }) => [styles.card, styles.cardLive, pressed && styles.cardPressed]}>
                 <Avatar name={fr.riotId} live />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={t.h4} numberOfLines={1}>{fr.riotId.split('#')[0]}</Text>
-                  <Text style={[t.xs, { color: c.t3 }]} numberOfLines={1}>
+                  <Text style={t.xs} numberOfLines={1}>
                     {fr.game ? `${queueName(fr.game)} · ${gameClock(fr.game)}` : ''}
-                    {fr.sessionId ? ' · already streaming' : ''}
+                    {fr.sessionId ? ' · déjà diffusée' : ''}
                   </Text>
                 </View>
-                {opening === fr.puuid ? <ActivityIndicator color={c.t1} /> : <LiveTag />}
+                {opening === fr.puuid ? <ActivityIndicator color={c.brand} /> : <LiveTag />}
               </Pressable>
             ))}
           </View>
@@ -162,13 +162,13 @@ export default function Friends() {
 
         {offline.length ? (
           <View style={{ gap: 8 }}>
-            <Text style={t.eye}>Offline · {offline.length}</Text>
+            <Text style={t.label}>Hors ligne · {offline.length}</Text>
             {offline.map((fr) => (
-              <Pressable key={fr.puuid} onLongPress={() => remove(fr)} style={styles.card}>
+              <Pressable key={fr.puuid} onLongPress={() => remove(fr)} style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
                 <Avatar name={fr.riotId} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={[t.h4, { color: c.t2 }]} numberOfLines={1}>{fr.riotId.split('#')[0]}</Text>
-                  <Text style={[t.xs, { color: c.t3 }]} numberOfLines={1}>{fr.error ?? `#${fr.riotId.split('#')[1]} · not in game`}</Text>
+                  <Text style={t.xs} numberOfLines={1}>{fr.error ?? `#${fr.riotId.split('#')[1]} · pas en partie`}</Text>
                 </View>
               </Pressable>
             ))}
@@ -178,13 +178,13 @@ export default function Friends() {
         {friends && !friends.length ? (
           <View style={styles.empty}>
             <Icon name="eye" size={22} color={c.t3} />
-            <Text style={[t.s, { color: c.t2, textAlign: 'center' }]}>Add a friend with their Riot ID.{'\n'}When they start a game, tap them to watch it live.</Text>
+            <Text style={[t.s, { textAlign: 'center' }]}>Ajoute un ami avec son Riot ID.{'\n'}Quand il lance une partie, touche-le pour la regarder.</Text>
           </View>
         ) : null}
 
-        {friends?.length ? <Text style={[t.xs, { color: c.t4, textAlign: 'center' }]}>Long press a friend to remove them.</Text> : null}
+        {friends?.length ? <Text style={[t.xs, { color: c.t4, textAlign: 'center' }]}>Appui long sur un ami pour le retirer.</Text> : null}
       </ScrollView>
-    </View>
+    </Ground>
   );
 }
 
@@ -202,7 +202,7 @@ function Input(props: React.ComponentProps<typeof TextInput>) {
       autoCapitalize="none"
       autoCorrect={false}
       placeholderTextColor={c.t4}
-      selectionColor={c.t1}
+      selectionColor={c.brand}
       {...props}
       style={styles.input}
     />
@@ -210,15 +210,15 @@ function Input(props: React.ComponentProps<typeof TextInput>) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: c.bg },
   appbar: { height: 52, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  body: { paddingHorizontal: 16, paddingTop: 8, gap: 20 },
+  body: { paddingHorizontal: 16, paddingTop: 8, gap: 24 },
   addRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  input: { height: 44, paddingHorizontal: 12, borderRadius: r.r2, backgroundColor: c.inset, borderWidth: 1, borderColor: c.line2, color: c.t1, fontFamily: f.regular, fontSize: 16 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: r.r3, backgroundColor: c.s2, borderWidth: 1, borderColor: c.line },
-  cardLive: { borderColor: c.line2 },
-  av: { width: 40, height: 40, borderRadius: 10, backgroundColor: c.s3, alignItems: 'center', justifyContent: 'center' },
-  avLive: { borderWidth: 1.5, borderColor: c.live },
-  error: { gap: 8, padding: 14, borderRadius: r.r3, backgroundColor: 'rgba(255,102,112,0.06)', borderWidth: 1, borderColor: 'rgba(255,102,112,0.2)' },
+  input: { ...well, height: 44, paddingHorizontal: 12, color: c.t1, fontFamily: f.regular, fontSize: 16 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 12, paddingVertical: 10, borderRadius: r.sm, backgroundColor: c.s1, borderTopWidth: 1, borderTopColor: c.hi },
+  cardLive: { backgroundColor: c.brandA08 },
+  cardPressed: { backgroundColor: c.s3, transform: [{ scale: 0.985 }] },
+  av: { width: 40, height: 40, borderRadius: r.sm, backgroundColor: c.solid, borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', alignItems: 'center', justifyContent: 'center' },
+  avLive: { borderColor: c.brand },
+  error: { gap: 8, padding: 14, borderRadius: r.md, backgroundColor: c.s1 },
   empty: { alignItems: 'center', gap: 10, paddingVertical: 40 },
 });

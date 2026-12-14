@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Ward",
+    "name": "LoL Watch",
     "slug": "ward",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -12,12 +12,12 @@
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": true
         },
-        "NSLocalNetworkUsageDescription": "Ward connects to a video relay on your local network."
+        "NSLocalNetworkUsageDescription": "LoL Watch se connecte à un relais vidéo sur ton réseau local."
       }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0A0A0C",
+        "backgroundColor": "#0c0b12",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -32,7 +32,7 @@
       "expo-router"
     ],
     "scheme": "ward",
-    "backgroundColor": "#0A0A0C",
+    "backgroundColor": "#0c0b12",
     "experiments": {
       "typedRoutes": true
     }

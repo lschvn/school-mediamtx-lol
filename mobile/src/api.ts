@@ -67,10 +67,10 @@ async function call<T>(base: string, method: string, path: string, body?: unknow
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new Error(`No answer from ${base.replace(/^https?:\/\//, '')}. Check the address and the network.`);
+    throw new Error(`Pas de réponse de ${base.replace(/^https?:\/\//, '')}. Vérifie l’adresse et le réseau.`);
   }
   const data = res.status === 204 ? null : await res.json().catch(() => null);
-  if (!res.ok) throw new Error((data as { error?: string } | null)?.error ?? `The API answered ${res.status}`);
+  if (!res.ok) throw new Error((data as { error?: string } | null)?.error ?? `L’API a répondu ${res.status}`);
   return data as T;
 }
 
@@ -89,10 +89,10 @@ export async function watchFriend(base: string, puuid: string) {
 }
 
 export function gameClock(g: LiveGame) {
-  if (!g.startedAt) return 'Loading';
+  if (!g.startedAt) return 'Chargement';
   const sec = Math.max(0, Math.floor((Date.now() - g.startedAt) / 1000));
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 }
 
-const queues: Record<number, string> = { 420: 'Ranked Solo', 440: 'Ranked Flex', 400: 'Normal Draft', 430: 'Normal Blind', 450: 'ARAM', 490: 'Quickplay', 1700: 'Arena', 0: 'Custom' };
+const queues: Record<number, string> = { 420: 'Classée solo', 440: 'Classée flexible', 400: 'Normale draft', 430: 'Normale aveugle', 450: 'ARAM', 490: 'Partie rapide', 1700: 'Arena', 0: 'Personnalisée' };
 export const queueName = (g: LiveGame) => queues[g.queueId] ?? g.gameMode;

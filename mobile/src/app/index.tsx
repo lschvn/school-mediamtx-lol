@@ -1,13 +1,12 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Logo, Rift } from '../components/ui';
+import { Button, Ground, Logo } from '../components/ui';
 import { loadRelay, Relay } from '../relay';
 import { c, f, t } from '../theme';
 
-// Welcome, after the mockup's MWelcome screen.
+// Welcome: the ground, the name, one main action.
 export default function Welcome() {
   const insets = useSafeAreaInsets();
   const [last, setLast] = useState<Relay | null>(null);
@@ -15,43 +14,33 @@ export default function Welcome() {
   useFocusEffect(useCallback(() => { loadRelay().then(setLast); }, []));
 
   return (
-    <View style={styles.screen}>
-      <Rift opacity={0.55} scale={1.6} />
-      <LinearGradient
-        style={StyleSheet.absoluteFill}
-        colors={['rgba(6,6,8,0.35)', 'rgba(6,6,8,0.1)', 'rgba(6,6,8,0.94)', '#060608']}
-        locations={[0, 0.35, 0.68, 1]}
-      />
-
-      <View style={{ paddingTop: insets.top }}>
-        <View style={styles.top}>
-          <Logo size={15} />
-        </View>
+    <Ground>
+      <View style={[styles.top, { marginTop: insets.top }]}>
+        <Logo size={18} />
       </View>
 
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 24 }]}>
         <View style={{ gap: 12 }}>
-          <Text style={styles.title}>League of Legends,{'\n'}live.</Text>
-          <Text style={[t.b, { color: c.t2 }]}>Your friends are in game? Watch them live from your phone.</Text>
+          <Text style={styles.title}>Regarde la partie{'\n'}de tes amis</Text>
+          <Text style={t.b}>Un ami est en partie ? Regarde-la en direct sur ton téléphone.</Text>
         </View>
         <View style={{ gap: 10 }}>
-          <Button size="xl" full icon="eye" label="Watch my friends" onPress={() => router.push('/friends')} />
+          <Button size="xl" full icon="eye" label="Voir mes amis" onPress={() => router.push('/friends')} />
           {last ? (
-            <Button size="xl" full variant="sec" icon="zap" label={`Resume /${last.path}`} onPress={() => router.push('/watch')} />
+            <Button size="xl" full variant="sec" icon="zap" label={`Reprendre /${last.path}`} onPress={() => router.push('/watch')} />
           ) : null}
-          <Button size="lg" full variant="ghost" icon="server" label="Connect to a relay manually" onPress={() => router.push('/connect')} />
+          <Button size="lg" full variant="ghost" icon="server" label="Se connecter à un relais" onPress={() => router.push('/connect')} />
         </View>
         <Text style={[t.xs, { color: c.t4, textAlign: 'center' }]}>
-          {last ? `Last relay: ${last.server.replace(/^https?:\/\//, '')}\n` : ''}Ward isn’t endorsed by Riot Games.
+          {last ? `Dernier relais : ${last.server.replace(/^https?:\/\//, '')}\n` : ''}LoL Watch n’est pas approuvé par Riot Games.
         </Text>
       </View>
-    </View>
+    </Ground>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#060608' },
-  top: { height: 52, alignItems: 'center', justifyContent: 'center' },
+  top: { height: 56, alignItems: 'center', justifyContent: 'center' },
   bottom: { position: 'absolute', left: 24, right: 24, bottom: 0, gap: 28 },
-  title: { fontFamily: f.semibold, fontSize: 40, lineHeight: 42, letterSpacing: -1.6, color: c.t1 },
+  title: { fontFamily: f.bold, fontSize: 36, lineHeight: 40, letterSpacing: -1, color: c.t1 },
 });

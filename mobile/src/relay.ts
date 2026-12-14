@@ -47,9 +47,9 @@ export async function probe(relay: Relay, timeoutMs = 4000): Promise<{ ok: true 
   try {
     const res = await fetch(whepUrl(relay), { method: 'OPTIONS', signal: ctl.signal });
     if (res.status === 204 || res.ok) return { ok: true };
-    return { ok: false, error: `The server answered ${res.status}.` };
+    return { ok: false, error: `Le serveur a répondu ${res.status}.` };
   } catch {
-    return { ok: false, error: 'No answer from this address. Check the IP, the port and that the phone is on the same network.' };
+    return { ok: false, error: 'Pas de réponse à cette adresse. Vérifie l’IP, le port et que le téléphone est sur le même réseau.' };
   } finally {
     clearTimeout(timer);
   }

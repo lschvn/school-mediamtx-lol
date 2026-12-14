@@ -1,6 +1,6 @@
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
-// Icons from the Ward icon set: 24px grid, 1.8 stroke, drawn in currentColor.
+// Line icons: 24px grid, 1.8 stroke, drawn in currentColor.
 const strokes = {
   left: <Path d="m15 6-6 6 6 6" />,
   down: <Path d="m6 9 6 6 6-6" />,
@@ -35,17 +35,6 @@ export function Icon({ name, size = 16, color }: { name: IconName; size?: number
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
       {strokes[name]}
-    </Svg>
-  );
-}
-
-// The Ward mark (a ward totem), filled.
-export function Mark({ size = 20, color }: { size?: number; color: string }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill={color}>
-      <Path fillRule="evenodd" d="M12 1 18.5 9.5 16.57 13.5H7.43L5.5 9.5ZM8.4 8.6Q12 5.6 15.6 8.6 12 11.6 8.4 8.6Z" />
-      <Circle cx="12" cy="8.6" r="1.4" />
-      <Path d="M8.15 15h7.7L12 23Z" />
     </Svg>
   );
 }

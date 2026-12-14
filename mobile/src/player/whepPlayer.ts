@@ -28,8 +28,8 @@ export function whepPlayerHtml(whep: string) {
 <html><head>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <style>
-html,body{margin:0;height:100%;background:#000;overflow:hidden}
-video{width:100%;height:100%;object-fit:contain;background:#000}
+html,body{margin:0;height:100%;background:#08070d;overflow:hidden}
+video{width:100%;height:100%;object-fit:contain;background:#08070d}
 </style></head>
 <body>
 <video id="v" playsinline autoplay></video>
@@ -69,8 +69,8 @@ async function start() {
   pc.onconnectionstatechange = () => {
     if (!pc) return;
     if (pc.connectionState === 'connected') { setState('playing'); statsTimer = setInterval(stats, 1000); }
-    if (pc.connectionState === 'failed') { setState('error', 'The video connection failed. The relay may be unreachable over UDP.'); scheduleRetry(); }
-    if (pc.connectionState === 'disconnected') { setState('offline', 'The stream stopped.'); scheduleRetry(); }
+    if (pc.connectionState === 'failed') { setState('error', 'La connexion vidéo a échoué. Le relais est peut-être injoignable en UDP.'); scheduleRetry(); }
+    if (pc.connectionState === 'disconnected') { setState('offline', 'Le flux s’est arrêté.'); scheduleRetry(); }
   };
   try {
     await pc.setLocalDescription(await pc.createOffer());
@@ -80,13 +80,13 @@ async function start() {
       setTimeout(r, 1500);
     });
     const res = await fetch(WHEP, { method: 'POST', headers: { 'Content-Type': 'application/sdp' }, body: pc.localDescription.sdp });
-    if (res.status === 404) { setState('offline', 'Nothing is streaming on this path yet.'); return scheduleRetry(); }
-    if (!res.ok) { setState('error', 'The relay answered ' + res.status + '.'); return scheduleRetry(); }
+    if (res.status === 404) { setState('offline', 'Rien n’est encore diffusé sur ce chemin.'); return scheduleRetry(); }
+    if (!res.ok) { setState('error', 'Le relais a répondu ' + res.status + '.'); return scheduleRetry(); }
     const loc = res.headers.get('Location');
     if (loc) session = new URL(loc, WHEP).toString();
     await pc.setRemoteDescription({ type: 'answer', sdp: await res.text() });
   } catch (e) {
-    setState('error', 'Could not reach the relay.');
+    setState('error', 'Impossible de joindre le relais.');
     scheduleRetry();
   }
 }
