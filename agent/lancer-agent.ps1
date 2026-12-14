@@ -10,11 +10,19 @@ function Refresh-Path {
   $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
 }
 
-function Node-Ok {
-  $node = Get-Command node -ErrorAction SilentlyContinue
-  if (-not $node) { return $false }
-  $v = [version]((& node --version).TrimStart('v'))
-  return ($v -ge [version]'23.6.0')
+# First Node.js >= 23.6 found: every "node" in PATH (nvm or an old install may come first),
+# then the default install folder of the LTS package.
+function Find-Node {
+  $candidates = @(Get-Command node -All -ErrorAction SilentlyContinue | ForEach-Object { $_.Source })
+  $candidates += Join-Path $env:ProgramFiles 'nodejs\node.exe'
+  foreach ($c in $candidates) {
+    if (-not (Test-Path $c)) { continue }
+    try {
+      $v = [version]((& $c --version).TrimStart('v'))
+      if ($v -ge [version]'23.6.0') { return $c }
+    } catch {}
+  }
+  return $null
 }
 
 if (-not (Test-Path .env)) {
@@ -23,11 +31,13 @@ if (-not (Test-Path .env)) {
   exit 1
 }
 
-if (-not (Node-Ok)) {
+$node = Find-Node
+if (-not $node) {
   Write-Host 'Installation de Node.js (une seule fois)...' -ForegroundColor Yellow
   winget install -e --id OpenJS.NodeJS.LTS --accept-source-agreements --accept-package-agreements --silent
   Refresh-Path
-  if (-not (Node-Ok)) {
+  $node = Find-Node
+  if (-not $node) {
     Write-Host 'Node.js >= 23.6 est introuvable. Installe la version LTS depuis https://nodejs.org puis relance.' -ForegroundColor Red
     exit 1
   }
@@ -38,7 +48,7 @@ Write-Host "Agent '$env:COMPUTERNAME' : laisse cette fenetre ouverte, avec le cl
 Write-Host 'Ctrl+C pour arreter.' -ForegroundColor Green
 Write-Host ''
 while ($true) {
-  & node --env-file=.env src/agent.ts
+  & $node --env-file=.env src/agent.ts
   Write-Host "L'agent s'est arrete (code $LASTEXITCODE). Relance dans 10 s... (Ctrl+C pour quitter)" -ForegroundColor Yellow
   Start-Sleep -Seconds 10
 }

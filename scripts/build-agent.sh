@@ -2,7 +2,7 @@
 # Builds the stream-PC agent as standalone executables (no Node.js needed on the PC):
 #   dist/agent/LoLWatch-Agent-windows.exe, LoLWatch-Agent-mac-arm64 (Apple Silicon), LoLWatch-Agent-mac-x64 (Intel)
 # API_URL and AGENT_TOKEN of the running cluster are baked in: give them only to the team, rebuild after
-# recreating the cluster. The OBS WebSocket password is asked on the first launch.
+# recreating the cluster. OBS needs no setup: the agent configures it on the first launch.
 # Needs bun (brew install oven-sh/bun/bun) and access to the cluster (kubeconfig).
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)

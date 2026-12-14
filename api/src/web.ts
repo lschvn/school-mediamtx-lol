@@ -56,7 +56,8 @@ const api = async (path, opts = {}) => {
   if (!res.ok) throw new Error(body?.error || res.status);
   return body;
 };
-const mins = (sec) => sec > 0 ? Math.floor(sec / 60) + ' min' : 'chargement';
+// Riot's gameLength is refreshed rarely: count from the start time when Riot gives it.
+const mins = (g) => { const sec = g.startedAt > 0 ? (Date.now() - g.startedAt) / 1000 : g.lengthSec; return sec > 0 ? Math.floor(sec / 60) + ' min' : 'chargement'; };
 let current = localStorage.getItem('session');
 
 async function loadFriends() {
@@ -64,7 +65,7 @@ async function loadFriends() {
     const { friends } = await api('/api/friends');
     $('#friends').innerHTML = friends.length ? friends.map((f) => \`
       <div class="row"><span class="dot \${f.live ? 'live' : ''}"></span>
-        <span class="name">\${esc(f.riotId)}<small>\${f.error ? esc(f.error) : f.live ? 'En partie · ' + esc(f.game.gameMode) + ' · ' + mins(f.game.lengthSec) : 'Hors ligne'}</small></span>
+        <span class="name">\${esc(f.riotId)}<small>\${f.error ? esc(f.error) : f.live ? 'En partie · ' + esc(f.game.gameMode) + ' · ' + mins(f.game) : 'Hors ligne'}</small></span>
         \${f.live ? \`<button class="btn sm" data-watch="\${f.puuid}">\${f.sessionId ? 'Rejoindre' : 'Regarder'}</button>\` : ''}
         <button class="btn ghost sm" data-del="\${f.puuid}" title="Retirer" aria-label="Retirer">✕</button></div>\`).join('')
       : '<p class="quiet">Ajoute un ami avec son Riot ID.</p>';
