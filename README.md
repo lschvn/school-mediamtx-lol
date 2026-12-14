@@ -174,8 +174,9 @@ kubectl get nodes -o wide                       # 1 nœud Ready avec une EXTERNA
 # Image de l'API
 REGISTRY=$(terraform -chdir=infra-kapsule output -raw registry)
 scw registry login
-docker buildx build --platform linux/amd64 -t $REGISTRY/lol-api:tp1 --push api
-#  → si votre registre n'est pas rg.fr-par.scw.cloud/lol-ianis, adapter l'image dans k8s/api.yaml
+docker buildx build --platform linux/amd64 -t $REGISTRY/lol-api:tp3 --push api
+#  → même tag que dans k8s/api.yaml (à changer à chaque nouvelle image) ; adapter aussi le registre
+#    s'il n'est pas rg.fr-par.scw.cloud/lol-ianis
 
 # Namespace et secret (k8s/secret.yaml est ignoré par git)
 kubectl create namespace lol
@@ -304,7 +305,7 @@ Après une recréation, l'IP et le `AGENT_TOKEN` changent : relancer `./scripts/
 
 | Dossier / fichier | Rôle |
 |---|---|
-| `api/` | API + app web (Node, sans framework) : API Riot, amis, sessions, ordres aux agents, liens WHIP/WHEP, QR code |
+| `api/` | API + app web (Node, sans framework) : API Riot, amis, sessions, ordres aux agents, liens WHIP/WHEP, QR code. Style : `api/src/invade.css` (design system Invade, vert « nightly », thème sombre) |
 | `agent/` | Agent des PC de stream : mode spectateur via la LCU, pilotage d'OBS, envoi WHIP. Lanceur `LANCER-AGENT.bat` |
 | `mobile/` | App Expo (amis « Live », lecteur) : `cd mobile && npm install && npx expo start` |
 | `infra-kapsule/` | Terraform du cluster Kubernetes (réseau privé, Kapsule, pool autoscalé, PostgreSQL, registre, pare-feu) |
@@ -321,7 +322,7 @@ Après une recréation, l'IP et le `AGENT_TOKEN` changent : relancer `./scripts/
 | `prometheus-values.yaml` | Valeurs Helm de `kube-prometheus-stack` 96.2.1 (sans Alertmanager) |
 | `podmonitor.yaml` | Prometheus lit les métriques de chaque relais (port 9998, interne) toutes les 15 s |
 | `debit.yaml` | Règle `lol_relay_bps` : débit sortant par relais en bit/s, 0 au repos |
-| `dashboard.yaml`, `grafana-dashboard.json` | Dashboard « LoL Watch » : CPU de l'API, débit par relais, pods API disponibles |
+| `dashboard.yaml`, `grafana-dashboard.json` | Dashboard « LoL Watch » : CPU de l'API, débit par relais, pods API disponibles. Couleurs Invade : courbes vertes, Grafana en thème sombre |
 | `adapter-values.yaml` | Valeurs Helm de `prometheus-adapter` 5.4.4 : expose `lol_relay_bps` à Kubernetes |
 | `hpa-api.yaml`, `hpa-video.yaml` | Autoscaling de l'API (CPU) et des relais (débit) |
 
@@ -337,6 +338,7 @@ Après une recréation, l'IP et le `AGENT_TOKEN` changent : relancer `./scripts/
 | GET | `/api/sessions/{id}/qr.svg` | QR code vers la page de lecture |
 | DELETE | `/api/sessions/{id}` | Arrêter (OBS coupé, spectateur fermé) |
 | GET | `/api/agents` | PC de stream connectés |
+| GET | `/`, `/invade.css` | App web et sa feuille de style (lien versionné par empreinte, mise en cache 1 h) |
 | | `/api/agent/register`, `/api/agent/{id}/commands`, `/api/agent/{id}/events` | Canal des agents (en-tête `X-Agent-Token`) |
 
 Les recherches de partie sont en cache 30 s, les limites de Riot (429) sont respectées, la clé spectateur n'est

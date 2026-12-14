@@ -14,7 +14,7 @@ curl -sf -m 10 "$API_URL/health" >/dev/null || echo "Attention : $API_URL/health
 
 mkdir -p "$ROOT/dist"
 rm -rf "$ROOT/dist/lolwatch-pc-stream" "$ROOT/dist/lolwatch-pc-stream.zip"
-# AGENT_NAME = Windows computer name; OBS_WS_PASSWORD is asked on first launch.
+# AGENT_NAME = Windows computer name. No OBS password: the agent configures OBS itself.
 printf '%s\r\n' \
   "API_URL=$API_URL" \
   "AGENT_TOKEN=$TOKEN" \

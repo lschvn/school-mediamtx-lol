@@ -1,25 +1,24 @@
 // The web app from the brief: friends list with live status, "Regarder" button,
 // stream links and the QR code to scan with a phone. Plain HTML + fetch, served by the API.
 
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 // Invade design system (nightly green), served at /invade.css.
 export const invadeCss = readFileSync(new URL('./invade.css', import.meta.url), 'utf8');
+// Content hash in the link, so browsers fetch the new file after each change despite the cache header.
+const cssVersion = createHash('sha256').update(invadeCss).digest('hex').slice(0, 10);
 
 export function webPage() {
   return `<!doctype html>
 <html lang="fr" data-theme="dark"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LoL Watch</title>
-<link rel="stylesheet" href="/invade.css">
+<link rel="stylesheet" href="/invade.css?v=${cssVersion}">
 <style>
-/* Pieces of the Invade system missing from the copy received (badges), plus this page's layout. */
-.badge{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:var(--r-sm);font-size:var(--fs-tiny);font-weight:650;color:var(--text-2);background:var(--surface-2);box-shadow:var(--hi)}
-.badge.brand{color:var(--brand-hi);background:var(--brand-a16)}
-.badge.warn{color:var(--warn);background:rgb(var(--warn-rgb) / .12)}
-.badge.loss{color:var(--loss);background:rgb(var(--loss-rgb) / .12)}
+/* This page's layout on top of the Invade system (invade.css). Offline friends get a neutral dot. */
+.dot:not(.live){background:var(--text-4)}
 .badge i{width:6px;height:6px;border-radius:50%;background:currentColor}
-.dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--text-4)}.dot.live{background:var(--brand)}
 .row .name{flex:1;min-width:0;font-weight:600}.row .name small{display:block;font-weight:500}
 #add{display:flex;gap:8px;margin-bottom:8px}
 .err{color:var(--loss);font-size:var(--fs-small);min-height:16px;margin-bottom:4px}
@@ -31,7 +30,7 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;margin:12p
 <div class="page-head" style="padding:0">
   <h1>LoL Watch</h1>
   <span class="page-context">Regarder la partie d’un ami sur son téléphone</span>
-  <div class="page-actions"><span id="agents" class="badge"><i></i>Agents…</span></div>
+  <div class="page-actions"><span id="agents" class="badge lg"><i></i>Agents…</span></div>
 </div>
 
 <div class="grid-2">
@@ -76,7 +75,7 @@ async function loadAgents() {
   const { agents } = await api('/api/agents').catch(() => ({ agents: [] }));
   const on = agents.filter((a) => a.online);
   const free = on.filter((a) => !a.sessionId);
-  $('#agents').className = 'badge ' + (free.length ? 'brand' : on.length ? 'warn' : 'loss');
+  $('#agents').className = 'badge lg ' + (free.length ? 'brand' : on.length ? 'warn' : 'loss');
   $('#agents').innerHTML = '<i></i>' + (on.length ? \`\${on.length} PC en ligne · \${free.length} libre(s)\` : 'Aucun PC agent connecté');
 }
 
@@ -89,7 +88,7 @@ async function loadSession() {
   const [label, tone] = labels[s.status];
   const live = s.status === 'streaming' && s.publishing;
   $('#session').innerHTML = \`
-    <div class="spread"><h3>\${esc(s.riotId)}</h3><span class="badge \${live ? 'brand' : tone}"><i></i>\${live ? 'En direct' : label}</span></div>
+    <div class="spread"><h3>\${esc(s.riotId)}</h3><span class="badge lg \${live ? 'brand' : tone}"><i></i>\${live ? 'En direct' : label}</span></div>
     \${s.error ? '<p class="err">' + esc(s.error) + '</p>' : ''}
     \${['pending','launching','streaming'].includes(s.status) ? \`
       <img class="qr" src="\${s.qr}" alt="QR code du lecteur">
