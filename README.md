@@ -59,7 +59,38 @@ du jeu et l'envoie à un relais vidéo **MediaMTX** dans le cloud, et le **tél�
 - `monitor.sh` affiche l'adresse de l'app, le mot de passe Grafana (utilisateur `admin`) et se rafraîchit toutes les
   10 s. `Ctrl+C` pour quitter.
 
-### PC de stream : 3 étapes
+### PC de stream, version la plus simple : télécharger l'agent
+
+Aucune installation (ni Node.js, ni git) : un seul fichier à lancer.
+
+| Système | Téléchargement |
+|---|---|
+| Windows | [LoLWatch-Agent-windows.exe](https://github.com/lschvn/school-mediamtx-lol/releases/latest/download/LoLWatch-Agent-windows.exe) |
+| Mac Apple Silicon (M1 à M4) | [LoLWatch-Agent-mac-arm64](https://github.com/lschvn/school-mediamtx-lol/releases/latest/download/LoLWatch-Agent-mac-arm64) |
+| Mac Intel | [LoLWatch-Agent-mac-x64](https://github.com/lschvn/school-mediamtx-lol/releases/latest/download/LoLWatch-Agent-mac-x64) |
+
+1. Préparer OBS une fois (serveur WebSocket activé, voir « depuis le code » ci-dessous).
+2. Lancer le client LoL et se connecter, ouvrir OBS.
+3. Double-cliquer sur l'agent. Au premier lancement, il demande :
+   - l'**adresse de l'API** et le **jeton des agents**, donnés par l'admin (les deux premières lignes de
+     `dist/agent.env`, voir ci-dessus) ;
+   - le **mot de passe WebSocket d'OBS**.
+
+   Les réponses sont gardées dans `~/.lolwatch-agent.env` : supprimer ce fichier pour tout redemander (par exemple
+   après une recréation du cluster).
+
+- **Windows** : SmartScreen peut afficher « Windows a protégé votre ordinateur » → *Informations complémentaires* →
+  *Exécuter quand même*.
+- **Mac** : dans le Terminal, `chmod +x LoLWatch-Agent-mac-arm64`, puis clic droit → *Ouvrir* → *Ouvrir* la première
+  fois (l'exécutable n'est pas signé par Apple). Si macOS refuse encore :
+  `xattr -d com.apple.quarantine LoLWatch-Agent-mac-arm64`.
+
+Le repo est public : ces exécutables ne contiennent **ni adresse ni jeton**. Pour en publier une nouvelle version :
+`git tag agent-v1.0.1 && git push origin agent-v1.0.1` (GitHub Actions les construit et les attache à la Release).
+Pour un usage interne, `./scripts/build-agent.sh` construit des exécutables avec l'adresse et le jeton du cluster
+déjà intégrés, dans `dist/agent/` : à ne jamais publier.
+
+### PC de stream, depuis le code : 3 étapes
 
 **Une seule fois :**
 
@@ -275,7 +306,7 @@ Après une recréation, l'IP et le `AGENT_TOKEN` changent : relancer `./scripts/
 | `mobile/` | App Expo (amis « Live », lecteur) : `cd mobile && npm install && npx expo start` |
 | `infra-kapsule/` | Terraform du cluster Kubernetes (réseau privé, Kapsule, pool autoscalé, PostgreSQL, registre, pare-feu) |
 | `k8s/` | Manifestes : API, relais MediaMTX, droits, HPA, supervision, valeurs Helm |
-| `scripts/` | `env-agent.sh` (le `.env` des PC de stream), `monitor.sh` (console admin) |
+| `scripts/` | `build-agent.sh` (agent en exécutable Windows/Mac), `env-agent.sh` (le `.env` des PC de stream), `monitor.sh` (console admin) |
 | `infra/` | Variante simple : une seule VM avec Docker Compose (voir plus bas) |
 | `docker-compose.yml` | API + MediaMTX en local ou sur la VM |
 | `docs/`, `design/` | Brief du projet et maquettes |

@@ -6,16 +6,17 @@
 // AGENT_DRY_RUN=1 logs the orders without touching LoL or OBS (to test the API from any machine).
 
 import { hostname } from 'node:os';
+import { loadConfig, pauseBeforeExit, savedFile } from './config.ts';
 import { defaultLolDir, gameRunning, launchSpectator, quitSpectator, waitForGame } from './lcu.ts';
 import { Obs, prepareScene, startWhip, stopStream } from './obs.ts';
 
+await loadConfig();
+
+const missing: string[] = [];
 const env = (k: string, d?: string) => {
   const v = process.env[k] ?? d;
-  if (v === undefined) {
-    console.error(`Missing ${k}. Copy agent/.env.example to agent/.env and fill it in.`);
-    process.exit(1);
-  }
-  return v;
+  if (v === undefined) missing.push(k);
+  return v ?? '';
 };
 
 const cfg = {
@@ -34,6 +35,12 @@ const cfg = {
   },
 };
 
+if (missing.length) {
+  console.error(`Missing ${missing.join(', ')}. Copy agent/.env.example to agent/.env and fill it in, or use an executable built by scripts/build-agent.sh.`);
+  await pauseBeforeExit();
+  process.exit(1);
+}
+
 type Command =
   | { type: 'watch'; sessionId: string; gameId: number; platformId: string; encryptionKey: string; observerHost: string; whipUrl: string }
   | { type: 'stop'; sessionId: string };
@@ -49,7 +56,7 @@ async function api<T>(method: string, path: string, body?: unknown): Promise<T> 
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(40_000),
   });
-  if (res.status === 401) throw Object.assign(new Error('The API refused AGENT_TOKEN'), { fatal: true });
+  if (res.status === 401) throw Object.assign(new Error(`The API refused AGENT_TOKEN. Ask the admin for the current one, then delete ${savedFile} to enter it again.`), { fatal: true });
   if (res.status === 404 && path.startsWith('/api/agent/')) throw Object.assign(new Error('unknown agent'), { reregister: true });
   if (!res.ok) throw new Error(`API ${method} ${path}: ${res.status}`);
   return (res.status === 204 ? null : await res.json()) as T;
@@ -147,6 +154,7 @@ async function main() {
       const err = e as Error & { fatal?: boolean; reregister?: boolean };
       if (err.fatal) {
         console.error(err.message);
+        await pauseBeforeExit();
         process.exit(1);
       }
       if (err.reregister) agentId = '';

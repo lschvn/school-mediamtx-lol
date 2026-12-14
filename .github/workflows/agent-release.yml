@@ -1,0 +1,39 @@
+# Builds the stream-PC agent as standalone executables and attaches them to a GitHub Release.
+# Trigger: push a tag agent-v* (git tag agent-v1.0.0 && git push origin agent-v1.0.0), or run it by hand.
+# The executables carry no address and no token (public repo): they ask for them on the first launch.
+name: Agent executables
+
+on:
+  push:
+    tags: ['agent-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # macOS runner: the Mac executables get the ad-hoc signature Apple Silicon requires to run.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: Build
+        run: |
+          mkdir -p dist
+          bun build agent/src/agent.ts --compile --minify --target=bun-windows-x64 --outfile dist/LoLWatch-Agent-windows.exe
+          bun build agent/src/agent.ts --compile --minify --target=bun-darwin-arm64 --outfile dist/LoLWatch-Agent-mac-arm64
+          bun build agent/src/agent.ts --compile --minify --target=bun-darwin-x64 --outfile dist/LoLWatch-Agent-mac-x64
+          codesign --force --sign - dist/LoLWatch-Agent-mac-arm64 dist/LoLWatch-Agent-mac-x64
+          ls -lh dist
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then TAG="agent-$(date -u +%Y%m%d-%H%M)"; fi
+          gh release create "$TAG" dist/LoLWatch-Agent-* --target "$GITHUB_SHA" --latest \
+            --title "Agent LoL Watch $TAG" \
+            --notes "Agent des PC de stream, sans Node.js. Windows : LoLWatch-Agent-windows.exe. Mac Apple Silicon : LoLWatch-Agent-mac-arm64. Mac Intel : LoLWatch-Agent-mac-x64. Au premier lancement : adresse de l'API et jeton (donnés par l'admin), puis mot de passe WebSocket d'OBS."
