@@ -8,7 +8,7 @@
 import { hostname } from 'node:os';
 import { loadConfig, pauseBeforeExit, savedFile } from './config.ts';
 import { setupObs } from './obs-setup.ts';
-import { defaultLolDir, gameRunning, launchSpectator, quitSpectator, waitForGame } from './lcu.ts';
+import { defaultLolDir, gameRunning, launchSpectator, quitSpectator, spectatorDialogOpen, waitForGame } from './lcu.ts';
 import { Obs, prepareScene, startWhip, stopStream } from './obs.ts';
 
 await loadConfig();
@@ -112,15 +112,24 @@ async function watch(cmd: Extract<Command, { type: 'watch' }>) {
 }
 
 // The game window can close on its own (replay data unavailable, game over): stop OBS and tell the API.
+// Riot can also refuse the spectator (the player is not an online friend of this PC's account): the game
+// then stays open behind an error dialog, which only shows up in the first moments.
+const REFUSAL_WINDOW_MS = 180_000;
+const REFUSED = "Riot a refusé le mode spectateur : le joueur doit être ami (et en ligne) avec le compte Riot du PC de stream";
+
 async function watchGameExit(sessionId: string, signal: AbortSignal) {
+  const started = Date.now();
   while (!signal.aborted) {
     await sleep(5000);
     if (signal.aborted || current?.sessionId !== sessionId) return;
-    if (await gameRunning()) continue;
-    log('the spectator window closed, stopping OBS');
+    const refused = Date.now() - started < REFUSAL_WINDOW_MS && (await spectatorDialogOpen());
+    if (signal.aborted || current?.sessionId !== sessionId) return;
+    if (!refused && (await gameRunning())) continue;
+    log(refused ? 'the spectator shows a connection error, stopping OBS' : 'the spectator window closed, stopping OBS');
     current = null;
     await stopStream(obs);
-    await report(sessionId, 'error', 'The spectator closed (game over or replay data unavailable)');
+    if (refused) await quitSpectator();
+    await report(sessionId, 'error', refused ? REFUSED : 'Le spectateur s’est fermé (partie terminée ou données de replay indisponibles)');
     return;
   }
 }

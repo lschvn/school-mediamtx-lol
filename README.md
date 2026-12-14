@@ -302,11 +302,11 @@ Après une recréation, l'IP et le `AGENT_TOKEN` changent : relancer `./scripts/
 | Symptôme | Cause probable | Solution |
 |---|---|---|
 | « Fichier agent\\.env introuvable » | Le `.env` n'est pas au bon endroit, ou s'appelle `.env.txt` | Le placer dans `agent\` sous le nom exact `.env` |
-| « The League client is not running » | LoL pas lancé, ou installé ailleurs | Lancer LoL. Sinon ajouter `LOL_DIR=D:\...\League of Legends` dans `agent\.env` |
+| « Le client League of Legends n’est pas lancé » | LoL pas lancé, ou installé ailleurs | Lancer LoL. Sinon ajouter `LOL_DIR=D:\...\League of Legends` dans `agent\.env` |
 | « OBS est introuvable » | OBS pas installé, ou installé ailleurs | Installer OBS 30+ (dossier par défaut), relancer l'agent |
 | OBS se ferme et se rouvre au démarrage de l'agent | Normal la première fois | L'agent active le serveur WebSocket et le mode Simple, puis relance OBS |
 | « The API refused AGENT_TOKEN » | Le cluster a été recréé | Récupérer le nouveau `.env` auprès de l'admin |
-| « Échec de la connexion au serveur Spectateur » | Le joueur n'est pas ami avec le compte Riot du PC de stream | L'ajouter en ami sur ce compte (règle Riot) |
+| « Riot a refusé le mode spectateur » dans l'app (le jeu affiche « Échec de la connexion au serveur Spectateur ») | Le joueur n'est pas ami avec le compte Riot du PC de stream | L'ajouter en ami sur ce compte (règle Riot). L'agent coupe OBS, ferme le jeu et libère le PC tout seul |
 | « Chargement des données spectateur impossible » | Partie commencée il y a moins de 3 min, ou déjà finie | Attendre quelques minutes, ou choisir une partie en cours |
 | Aucun ami n'apparaît « Live » | Clé Riot absente ou expirée (24 h) | Mettre une nouvelle clé dans `k8s/secret.yaml` (voir 3.4) |
 | La vidéo ne s'affiche pas sur le téléphone | Ports bloqués | Vérifier que 8889/tcp et 8189/udp sont ouverts (`infra-kapsule/firewall.tf`) |
@@ -394,7 +394,8 @@ cd api && TEST_DATABASE_URL=postgres://postgres:test@127.0.0.1:5433/postgres npm
   une erreur 500 côté Riot.
 - Riot n'autorise plus le mode spectateur que sur les parties des amis en ligne du compte connecté : sinon le jeu
   affiche « Échec de la connexion au serveur Spectateur ».
-- Si le spectateur ne peut pas charger la partie, l'agent coupe OBS et passe la session en erreur.
+- Si le spectateur ne peut pas charger la partie (fenêtre fermée, ou boîte d'erreur de Riot sous Windows dans les
+  3 premières minutes), l'agent coupe OBS, ferme le jeu et passe la session en erreur.
 
 ---
 

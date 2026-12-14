@@ -65,13 +65,13 @@ export function createApp(deps: Deps) {
   async function resolvePlayer(input: { riotId?: string; puuid?: string }) {
     if (input.puuid) {
       const acc = await riot.accountByPuuid(input.puuid);
-      if (!acc) throw new HttpError(404, 'Unknown player');
+      if (!acc) throw new HttpError(404, 'Joueur inconnu');
       return acc;
     }
     const id = parseRiotId(input.riotId ?? '');
-    if (!id) throw new HttpError(400, 'Expected a Riot ID like "Name#TAG"');
+    if (!id) throw new HttpError(400, 'Riot ID attendu au format « Pseudo#TAG »');
     const acc = await riot.account(id.gameName, id.tagLine);
-    if (!acc) throw new HttpError(404, `No Riot account named ${id.gameName}#${id.tagLine}`);
+    if (!acc) throw new HttpError(404, `Aucun compte Riot nommé ${id.gameName}#${id.tagLine}`);
     return acc;
   }
 
@@ -170,7 +170,7 @@ export function createApp(deps: Deps) {
   });
 
   route('DELETE', '/api/friends/:puuid', async ({ params }) => {
-    if (!(await store.removeFriend(decodeURIComponent(params[0])))) throw new HttpError(404, 'Not in the friends list');
+    if (!(await store.removeFriend(decodeURIComponent(params[0])))) throw new HttpError(404, 'Absent de la liste d’amis');
     return { status: 204 };
   });
 
@@ -181,7 +181,7 @@ export function createApp(deps: Deps) {
     const body = await readJson<{ riotId?: string; puuid?: string }>(req);
     const acc = await resolvePlayer(body);
     const game = await riot.liveGame(acc.puuid, { fresh: true });
-    if (!game) throw new HttpError(409, `${acc.gameName}#${acc.tagLine} is not in a game`);
+    if (!game) throw new HttpError(409, `${acc.gameName}#${acc.tagLine} n’est pas en partie`);
 
     const existing = await store.activeSessionForGame(game.gameId);
     if (existing) return { status: 200, body: await sessionView(existing) };
@@ -217,13 +217,13 @@ export function createApp(deps: Deps) {
 
   route('GET', '/api/sessions/:id', async ({ params }) => {
     const s = await store.session(params[0]);
-    if (!s) throw new HttpError(404, 'No such session');
+    if (!s) throw new HttpError(404, 'Session introuvable');
     return sessionView(s);
   });
 
   route('GET', '/api/sessions/:id/qr.svg', async ({ params, res }) => {
     const s = await store.session(params[0]);
-    if (!s) throw new HttpError(404, 'No such session');
+    if (!s) throw new HttpError(404, 'Session introuvable');
     const svg = await QRCode.toString(streamUrls(relayOf(s).publicUrl, s.id).player, { type: 'svg', margin: 1, width: 280 });
     res.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=3600' });
     res.end(svg);
@@ -232,7 +232,7 @@ export function createApp(deps: Deps) {
 
   route('DELETE', '/api/sessions/:id', async ({ params }) => {
     const s = await store.session(params[0]);
-    if (!s) throw new HttpError(404, 'No such session');
+    if (!s) throw new HttpError(404, 'Session introuvable');
     if (isActive(s)) await stop(s, 'Stopped by a viewer');
     return sessionView(s);
   });
@@ -249,7 +249,7 @@ export function createApp(deps: Deps) {
     const agent = await agents.register(String(body.name || 'PC').slice(0, 40), body.id);
     // An agent that restarts loses whatever it was showing.
     for (const s of await store.sessions()) {
-      if (s.agentId === agent.id && isActive(s)) await update(s, 'error', 'The agent restarted');
+      if (s.agentId === agent.id && isActive(s)) await update(s, 'error', 'Le PC de stream a redémarré');
     }
     void dispatchPending();
     return { id: agent.id };
@@ -328,7 +328,7 @@ export function createApp(deps: Deps) {
       try {
         const agent = s.agentId ? await agents.get(s.agentId) : null;
         if (s.agentId && (!agent || !agent.online)) {
-          await update(s, 'error', 'The agent went offline');
+          await update(s, 'error', 'Le PC de stream s’est déconnecté');
           continue;
         }
         const game = await riot.liveGame(s.puuid);
@@ -373,11 +373,11 @@ export function createApp(deps: Deps) {
       } catch (e) {
         const status = e instanceof HttpError || e instanceof RiotError ? e.status : 500;
         if (status === 500) console.error(e);
-        if (!res.headersSent) send(res, status, { error: status === 500 ? 'Internal error' : (e as Error).message });
+        if (!res.headersSent) send(res, status, { error: status === 500 ? 'Erreur interne' : (e as Error).message });
         return;
       }
     }
-    send(res, methodMismatch ? 405 : 404, { error: methodMismatch ? 'Method not allowed' : 'Not found' });
+    send(res, methodMismatch ? 405 : 404, { error: methodMismatch ? 'Méthode non autorisée' : 'Introuvable' });
   }
 
   return { handle, sweep };

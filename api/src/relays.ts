@@ -96,7 +96,7 @@ export class KubeRelays implements Relays {
 
   async pick(active: Session[]) {
     const relays = await this.list();
-    if (!relays.length) throw Object.assign(new Error('No MediaMTX relay is ready'), { status: 503 });
+    if (!relays.length) throw Object.assign(new Error('Aucun relais MediaMTX n’est prêt'), { status: 503 });
     const load = (r: Relay) => active.filter((s) => s.relay?.name === r.name).length;
     return relays.reduce((best, r) => (load(r) < load(best) ? r : best));
   }

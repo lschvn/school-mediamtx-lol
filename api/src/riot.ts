@@ -73,7 +73,7 @@ export class RiotClient {
 
   private async get<T>(host: string, path: string): Promise<T | null> {
     if (Date.now() < this.blockedUntil) {
-      throw new RiotError(429, `Riot rate limit, retry in ${Math.ceil((this.blockedUntil - Date.now()) / 1000)} s`);
+      throw new RiotError(429, `Limite de requêtes Riot atteinte, réessayer dans ${Math.ceil((this.blockedUntil - Date.now()) / 1000)} s`);
     }
     const res = await this.fetch(`https://${host}.api.riotgames.com${path}`, {
       headers: { 'X-Riot-Token': this.opts.apiKey },
@@ -83,12 +83,12 @@ export class RiotClient {
     if (res.status === 429) {
       const retry = Number(res.headers.get('retry-after') ?? 10);
       this.blockedUntil = Date.now() + retry * 1000;
-      throw new RiotError(429, `Riot rate limit, retry in ${retry} s`);
+      throw new RiotError(429, `Limite de requêtes Riot atteinte, réessayer dans ${retry} s`);
     }
     if (res.status === 401 || res.status === 403) {
-      throw new RiotError(502, 'Riot rejected the API key (expired development keys last 24 h)');
+      throw new RiotError(502, 'Riot a refusé la clé API (une clé de développement expire après 24 h)');
     }
-    if (!res.ok) throw new RiotError(502, `Riot answered ${res.status}`);
+    if (!res.ok) throw new RiotError(502, `Riot a répondu ${res.status}`);
     return (await res.json()) as T;
   }
 

@@ -26,7 +26,7 @@ export async function readLockfile(lolDir: string): Promise<Lockfile> {
     return parseLockfile(await readFile(join(lolDir, 'lockfile'), 'utf8'));
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === 'ENOENT') {
-      throw new Error(`The League client is not running (no lockfile in ${lolDir}). Start it and log in.`);
+      throw new Error(`Le client League of Legends n’est pas lancé sur le PC de stream (pas de lockfile dans ${lolDir}). Le lancer et se connecter.`);
     }
     throw e;
   }
@@ -71,7 +71,7 @@ export async function launchSpectator(lolDir: string, o: WatchOrder) {
   const lock = await readLockfile(lolDir);
   const args = [`spectator ${o.observerHost} ${o.encryptionKey} ${o.gameId} ${o.platformId}`, '-UseRads', '-GameBaseDir=..'];
   const res = await lcuRequest(lock, 'POST', '/lol-gameflow/v1/watch/launch', args);
-  if (res.status >= 300) throw new Error(`The League client refused to launch the spectator (HTTP ${res.status}) ${res.text.slice(0, 200)}`);
+  if (res.status >= 300) throw new Error(`Le client League of Legends a refusé de lancer le spectateur (HTTP ${res.status}) ${res.text.slice(0, 200)}`);
 }
 
 const GAME_PROCESS = process.platform === 'darwin' ? 'LeagueofLegends' : 'League of Legends.exe';
@@ -84,6 +84,43 @@ export async function gameRunning(): Promise<boolean> {
     }
     await run('pgrep', ['-x', GAME_PROCESS]);
     return true;
+  } catch {
+    return false;
+  }
+}
+
+// When Riot refuses the spectator (only online friends can be watched), the game stays open behind an
+// "Échec de la connexion" dialog: a standard Windows dialog (class #32770) owned by the game process.
+const DIALOG_CHECK = `
+Add-Type @"
+using System; using System.Text; using System.Runtime.InteropServices;
+public static class LwDlg {
+  delegate bool P(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] static extern bool EnumWindows(P p, IntPtr l);
+  [DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr h, out int pid);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  public static bool Has(int[] pids) {
+    bool found = false;
+    EnumWindows((h, l) => {
+      int pid; GetWindowThreadProcessId(h, out pid);
+      if (Array.IndexOf(pids, pid) < 0 || !IsWindowVisible(h)) return true;
+      var c = new StringBuilder(64); GetClassName(h, c, 64);
+      if (c.ToString() == "#32770") { found = true; return false; }
+      return true;
+    }, IntPtr.Zero);
+    return found;
+  }
+}
+"@
+$p = @(Get-Process 'League of Legends' -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
+if ($p.Count -and [LwDlg]::Has($p)) { 'dialog' }`;
+
+export async function spectatorDialogOpen(): Promise<boolean> {
+  if (process.platform !== 'win32') return false;
+  try {
+    const { stdout } = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', DIALOG_CHECK], { timeout: 15_000 });
+    return stdout.includes('dialog');
   } catch {
     return false;
   }
@@ -103,5 +140,5 @@ export async function waitForGame(timeoutMs: number, signal?: AbortSignal) {
     if (await gameRunning()) return;
     await new Promise((r) => setTimeout(r, 1000));
   }
-  throw new Error('The spectator window did not open in time');
+  throw new Error('La fenêtre du spectateur ne s’est pas ouverte à temps');
 }

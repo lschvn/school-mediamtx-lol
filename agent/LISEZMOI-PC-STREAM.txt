@@ -20,11 +20,12 @@ C'est tout : quand quelqu'un clique sur "Regarder" dans l'app, ce PC lance le
 mode spectateur et diffuse tout seul. Un PC diffuse une partie a la fois.
 
 Problemes frequents :
-  - "The League client is not running" : le client LoL n'est pas lance ou pas connecte.
+  - "Le client League of Legends n'est pas lance" : le client LoL n'est pas lance ou pas connecte.
     S'il n'est pas dans C:\Riot Games\League of Legends, ajoute dans .env :
     LOL_DIR=D:\chemin\vers\League of Legends
   - "OBS est introuvable" : installer OBS (dossier par defaut), relancer l'agent.
-  - "Echec de la connexion au serveur Spectateur" : le joueur n'est pas ami avec le compte
-    Riot de ce PC. L'ajouter en ami, puis relancer "Regarder".
+  - "Riot a refuse le mode spectateur" (le jeu affiche "Echec de la connexion au serveur
+    Spectateur") : le joueur n'est pas ami avec le compte Riot de ce PC. L'ajouter en ami,
+    puis relancer "Regarder". L'agent ferme le jeu et coupe OBS tout seul.
   - "The API refused AGENT_TOKEN" : le cluster a ete recree, demande le nouveau .env a l'admin
     et remplace agent\.env.

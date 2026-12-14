@@ -20,7 +20,7 @@ export class Obs {
     if (this.ws?.readyState === WebSocket.OPEN) return;
     const ws = new WebSocket(this.url, 'obswebsocket.json');
     await new Promise<void>((resolve, reject) => {
-      const fail = () => reject(new Error(`Cannot reach OBS at ${this.url}. Is OBS open with the WebSocket server enabled?`));
+      const fail = () => reject(new Error(`OBS injoignable sur ${this.url} : OBS est-il ouvert avec le serveur WebSocket activé ?`));
       ws.addEventListener('error', fail, { once: true });
       ws.addEventListener('close', fail, { once: true });
       ws.addEventListener('message', (ev) => {
@@ -139,7 +139,7 @@ export async function startWhip(obs: Obs, whipUrl: string) {
     await obs.call('StartStream');
     ok = await waitFor(async () => (await obs.call<{ outputActive: boolean }>('GetStreamStatus')).outputActive, 8_000);
   }
-  if (!ok) throw new Error('OBS did not start streaming (check the WHIP address and that MediaMTX is reachable)');
+  if (!ok) throw new Error('OBS n’a pas démarré la diffusion (vérifier l’adresse WHIP et que MediaMTX est joignable)');
 }
 
 export async function stopStream(obs: Obs) {
