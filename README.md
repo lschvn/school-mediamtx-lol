@@ -306,7 +306,9 @@ Après une recréation, l'IP et le `AGENT_TOKEN` changent : relancer `./scripts/
 | « OBS est introuvable » | OBS pas installé, ou installé ailleurs | Installer OBS 30+ (dossier par défaut), relancer l'agent |
 | OBS se ferme et se rouvre au démarrage de l'agent | Normal la première fois | L'agent active le serveur WebSocket et le mode Simple, puis relance OBS |
 | « The API refused AGENT_TOKEN » | Le cluster a été recréé | Récupérer le nouveau `.env` auprès de l'admin |
-| « Riot a refusé le mode spectateur » dans l'app (le jeu affiche « Échec de la connexion au serveur Spectateur ») | Le joueur n'est pas ami avec le compte Riot du PC de stream | L'ajouter en ami sur ce compte (règle Riot). L'agent coupe OBS, ferme le jeu et libère le PC tout seul |
+| « … n’est pas dans les amis du compte Riot du PC de stream » | Le joueur n'est pas ami avec le compte Riot connecté au client LoL du PC de stream | L'ajouter en ami sur ce compte (règle Riot), puis relancer « Regarder » |
+| « Riot a refusé le mode spectateur » | Riot a refusé la partie malgré tout (boîte « Échec de la connexion au serveur Spectateur ») | L'agent coupe OBS, ferme le jeu et libère le PC tout seul. Réessayer dans un instant |
+| « Lancement du spectateur » pendant 2 à 3 min | Délai imposé par Riot avant d'ouvrir le spectateur | Normal, attendre |
 | « Chargement des données spectateur impossible » | Partie commencée il y a moins de 3 min, ou déjà finie | Attendre quelques minutes, ou choisir une partie en cours |
 | Aucun ami n'apparaît « Live » | Clé Riot absente ou expirée (24 h) | Mettre une nouvelle clé dans `k8s/secret.yaml` (voir 3.4) |
 | La vidéo ne s'affiche pas sur le téléphone | Ports bloqués | Vérifier que 8889/tcp et 8189/udp sont ouverts (`infra-kapsule/firewall.tf`) |
@@ -390,10 +392,16 @@ cd api && TEST_DATABASE_URL=postgres://postgres:test@127.0.0.1:5433/postgres npm
 
 - Testé le 14/12/2026 sur Windows 11, client LoL du jour, OBS 32.2.2 (y compris en partant d'un OBS jamais ouvert),
   cluster Kapsule 1.37.4. macOS : code relu, pas testé sur une vraie machine.
-- `/lol-gameflow/v1/watch/launch` avec les arguments du brief fonctionne. `/lol-spectator/v1/spectate/launch` renvoie
-  une erreur 500 côté Riot.
-- Riot n'autorise plus le mode spectateur que sur les parties des amis en ligne du compte connecté : sinon le jeu
-  affiche « Échec de la connexion au serveur Spectateur ».
+- Riot n'autorise plus le mode spectateur que sur les parties des amis en ligne du compte connecté. L'appel du
+  brief (`/lol-gameflow/v1/watch/launch` avec la clé d'observateur de l'API Riot publique) est désormais refusé,
+  même pour un ami : le jeu affiche « Échec de la connexion au serveur Spectateur ». L'agent fait donc comme le
+  client : il cherche le joueur dans la liste d'amis (`/lol-chat/v1/friends`), prend la `spectatorKey` de sa
+  présence et lance `/lol-spectator/v1/spectate/launch`. Testé le 14/12/2026 sur la partie d'un ami : image reçue
+  dans le lecteur, arrêt puis relance OK.
+- Selon les parties, Riot applique un délai de 2 à 3 minutes avant l'ouverture du spectateur : l'agent attend
+  jusqu'à 6 minutes.
+- Pour quitter, l'agent ferme le jeu puis appelle `/lol-gameflow/v1/spectate/quit` (sinon le client reste en
+  « Reconnect » et refuse le spectateur suivant).
 - Si le spectateur ne peut pas charger la partie (fenêtre fermée, ou boîte d'erreur de Riot sous Windows dans les
   3 premières minutes), l'agent coupe OBS, ferme le jeu et passe la session en erreur.
 

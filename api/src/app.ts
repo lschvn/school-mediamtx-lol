@@ -98,6 +98,7 @@ export function createApp(deps: Deps) {
     await agents.send(agent.id, {
       type: 'watch',
       sessionId: s.id,
+      riotId: s.riotId,
       gameId: game.gameId,
       platformId: game.platformId,
       encryptionKey: game.encryptionKey,

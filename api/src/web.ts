@@ -80,7 +80,7 @@ async function loadAgents() {
   $('#agents').innerHTML = '<i></i>' + (on.length ? \`\${on.length} PC en ligne · \${free.length} libre(s)\` : 'Aucun PC agent connecté');
 }
 
-const labels = { pending: ['En attente d’un PC', 'warn'], launching: ['Lancement du spectateur', 'warn'], streaming: ['En direct', 'brand'], ended: ['Terminée', ''], error: ['Erreur', 'loss'] };
+const labels = { pending: ['En attente d’un PC', 'warn'], launching: ['Lancement du spectateur (délai Riot de 2 à 3 min)', 'warn'], streaming: ['En direct', 'brand'], ended: ['Terminée', ''], error: ['Erreur', 'loss'] };
 
 async function loadSession() {
   if (!current) return;

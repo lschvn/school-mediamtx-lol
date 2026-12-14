@@ -7,6 +7,8 @@ import { randomUUID } from 'node:crypto';
 export type WatchCommand = {
   type: 'watch';
   sessionId: string;
+  // The player's Riot ID: the agent finds them in the stream PC's friends list (Riot only lets friends be watched).
+  riotId: string;
   gameId: number;
   platformId: string;
   encryptionKey: string;

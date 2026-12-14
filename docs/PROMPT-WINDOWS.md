@@ -16,7 +16,7 @@ Architecture :
   (account-v1 puis spectator-v5) pour savoir si un joueur est en partie, gère des amis et des
   "sessions" (une par partie regardée), donne des ordres à l'agent, génère les liens WHIP/WHEP + QR code.
 - agent/ : tourne sur CE PC. Lit C:\Riot Games\League of Legends\lockfile, appelle la LCU
-  (POST /lol-gameflow/v1/watch/launch) pour lancer le spectateur, pilote OBS via obs-websocket v5
+  (liste d'amis puis POST /lol-spectator/v1/spectate/launch avec la spectatorKey de l'ami : l'appel /lol-gameflow/v1/watch/launch du brief est refusé par Riot depuis la règle « amis seulement ») pour lancer le spectateur, pilote OBS via obs-websocket v5
   (scène "LoL Watch", capture de la fenêtre du jeu, 1280x720@30, 3000 kb/s, sortie WHIP vers MediaMTX).
 - mobile/ : app Expo qui liste les amis "Live" et lit le flux WHEP.
 - docker-compose.yml : MediaMTX + API.

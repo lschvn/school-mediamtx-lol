@@ -54,7 +54,7 @@ if (missing.length) {
 }
 
 type Command =
-  | { type: 'watch'; sessionId: string; gameId: number; platformId: string; encryptionKey: string; observerHost: string; whipUrl: string }
+  | { type: 'watch'; sessionId: string; riotId?: string; gameId: number; platformId: string; encryptionKey: string; observerHost: string; whipUrl: string }
   | { type: 'stop'; sessionId: string };
 
 const obs = new Obs(cfg.obsUrl, cfg.obsPassword);
@@ -91,10 +91,11 @@ async function watch(cmd: Extract<Command, { type: 'watch' }>) {
   }
   try {
     await prepareScene(obs, cfg.video);
-    await quitSpectator(); // a previous game still open would block the launch
+    await quitSpectator(cfg.lolDir); // a previous game still open would block the launch
     await launchSpectator(cfg.lolDir, cmd);
-    log('spectator launched, waiting for the game window…');
-    await waitForGame(120_000, abort.signal);
+    // Riot delays spectating a friend: the game window opens 2 to 3 minutes after the launch.
+    log('spectator launched, waiting for the game window (Riot delays spectating by a few minutes)…');
+    await waitForGame(360_000, abort.signal);
     // Let the loading screen draw before publishing.
     await sleep(3000);
     if (abort.signal.aborted) return;
@@ -128,7 +129,7 @@ async function watchGameExit(sessionId: string, signal: AbortSignal) {
     log(refused ? 'the spectator shows a connection error, stopping OBS' : 'the spectator window closed, stopping OBS');
     current = null;
     await stopStream(obs);
-    if (refused) await quitSpectator();
+    if (refused) await quitSpectator(cfg.lolDir);
     await report(sessionId, 'error', refused ? REFUSED : 'Le spectateur s’est fermé (partie terminée ou données de replay indisponibles)');
     return;
   }
@@ -141,7 +142,7 @@ async function stop(cmd: Extract<Command, { type: 'stop' }>) {
   log(`stop ${cmd.sessionId}`);
   if (cfg.dryRun) return;
   await stopStream(obs);
-  await quitSpectator();
+  await quitSpectator(cfg.lolDir);
 }
 
 async function register() {

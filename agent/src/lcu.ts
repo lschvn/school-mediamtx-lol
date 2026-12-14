@@ -64,11 +64,46 @@ function lcuRequest(lock: Lockfile, method: string, path: string, body?: unknown
   });
 }
 
-export type WatchOrder = { observerHost: string; encryptionKey: string; gameId: number; platformId: string };
+export type WatchOrder = { riotId?: string; observerHost: string; encryptionKey: string; gameId: number; platformId: string };
 
-// Same call as the brief's curl: POST /lol-gameflow/v1/watch/launch with the spectator arguments.
+type ChatFriend = { gameName?: string; gameTag?: string; puuid?: string; lol?: { gameId?: string; gameStatus?: string; spectatorKey?: string; puuid?: string } };
+
+// The friend entry of a Riot ID in the client's friends list, as Riot only lets online friends be watched.
+export function findFriend(friends: ChatFriend[], riotId: string) {
+  const want = riotId.trim().toLowerCase();
+  return friends.find((f) => `${f.gameName ?? ''}#${f.gameTag ?? ''}`.toLowerCase() === want);
+}
+
+// States where the account of the stream PC is queueing for its own game and cannot open a spectator.
+// (ChampSelect is not one: the client also shows it while it waits out the spectator delay.)
+const BUSY_PHASES = ['Matchmaking', 'ReadyCheck'];
+
+// Launches the spectator the way the client does for a friend: their spectator key comes from their presence.
+// Riot refuses the brief's call (watch/launch with the public observer key) since the friends-only rule,
+// so that call is only kept for orders without a Riot ID.
 export async function launchSpectator(lolDir: string, o: WatchOrder) {
   const lock = await readLockfile(lolDir);
+  const phase = await lcuRequest(lock, 'GET', '/lol-gameflow/v1/gameflow-phase');
+  if (phase.status === 200 && BUSY_PHASES.includes(JSON.parse(phase.text)))
+    throw new Error('Le compte Riot du PC de stream est en file d’attente : il ne peut pas regarder une partie.');
+  if (o.riotId) {
+    const res = await lcuRequest(lock, 'GET', '/lol-chat/v1/friends');
+    const friend = res.status === 200 ? findFriend(JSON.parse(res.text) as ChatFriend[], o.riotId) : undefined;
+    if (!friend) throw new Error(`${o.riotId} n’est pas dans les amis du compte Riot du PC de stream : Riot ne permet de regarder que ses amis. L’ajouter en ami sur ce compte.`);
+    const key = friend.lol?.spectatorKey;
+    const puuid = friend.lol?.puuid || friend.puuid;
+    if (!key || !puuid || friend.lol?.gameStatus !== 'inGame')
+      throw new Error(`Le client LoL ne voit pas ${o.riotId} en partie (statut « ${friend.lol?.gameStatus ?? 'inconnu'} »). Réessayer dans un instant.`);
+    const launch = await lcuRequest(lock, 'POST', '/lol-spectator/v1/spectate/launch', {
+      dropInSpectateGameId: friend.gameName ?? '',
+      gameQueueType: '',
+      allowObserveMode: 'ALL',
+      puuid,
+      spectatorKey: key,
+    });
+    if (launch.status >= 300) throw new Error(`Le client League of Legends a refusé de lancer le spectateur (HTTP ${launch.status}) ${launch.text.slice(0, 200)}`);
+    return;
+  }
   const args = [`spectator ${o.observerHost} ${o.encryptionKey} ${o.gameId} ${o.platformId}`, '-UseRads', '-GameBaseDir=..'];
   const res = await lcuRequest(lock, 'POST', '/lol-gameflow/v1/watch/launch', args);
   if (res.status >= 300) throw new Error(`Le client League of Legends a refusé de lancer le spectateur (HTTP ${res.status}) ${res.text.slice(0, 200)}`);
@@ -126,11 +161,23 @@ export async function spectatorDialogOpen(): Promise<boolean> {
   }
 }
 
-// Leaving the spectator = closing the game window; the client stays open.
-export async function quitSpectator() {
-  if (!(await gameRunning())) return;
-  if (process.platform === 'win32') await run('taskkill', ['/IM', GAME_PROCESS, '/F']).catch(() => {});
-  else await run('pkill', ['-x', GAME_PROCESS]).catch(() => {});
+// Leaving the spectator = closing the game window, then telling the client: otherwise it stays in
+// "Reconnect" and refuses the next spectator ("Already in game"). The client itself stays open.
+export async function quitSpectator(lolDir?: string) {
+  if (await gameRunning()) {
+    if (process.platform === 'win32') await run('taskkill', ['/IM', GAME_PROCESS, '/F']).catch(() => {});
+    else await run('pkill', ['-x', GAME_PROCESS]).catch(() => {});
+  }
+  if (!lolDir) return;
+  const lock = await readLockfile(lolDir).catch(() => null);
+  if (!lock) return;
+  for (let i = 0; i < 10; i++) {
+    const phase = await lcuRequest(lock, 'GET', '/lol-gameflow/v1/gameflow-phase').catch(() => null);
+    const p = phase?.status === 200 ? (JSON.parse(phase.text) as string) : 'None';
+    if (!['InProgress', 'Reconnect', 'WaitingForStats', 'PreEndOfGame', 'EndOfGame', 'ChampSelect', 'GameStart'].includes(p)) return;
+    await lcuRequest(lock, 'POST', '/lol-gameflow/v1/spectate/quit').catch(() => null);
+    await new Promise((r) => setTimeout(r, 1000));
+  }
 }
 
 export async function waitForGame(timeoutMs: number, signal?: AbortSignal) {

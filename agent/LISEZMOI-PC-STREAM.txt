@@ -24,8 +24,9 @@ Problemes frequents :
     S'il n'est pas dans C:\Riot Games\League of Legends, ajoute dans .env :
     LOL_DIR=D:\chemin\vers\League of Legends
   - "OBS est introuvable" : installer OBS (dossier par defaut), relancer l'agent.
-  - "Riot a refuse le mode spectateur" (le jeu affiche "Echec de la connexion au serveur
-    Spectateur") : le joueur n'est pas ami avec le compte Riot de ce PC. L'ajouter en ami,
-    puis relancer "Regarder". L'agent ferme le jeu et coupe OBS tout seul.
+  - "... n'est pas dans les amis du compte Riot du PC de stream" : l'ajouter en ami sur le
+    compte LoL de ce PC, puis relancer "Regarder".
+  - "Lancement du spectateur" pendant 2 a 3 minutes : delai impose par Riot, c'est normal.
+  - "Riot a refuse le mode spectateur" : l'agent ferme le jeu et coupe OBS tout seul. Reessayer.
   - "The API refused AGENT_TOKEN" : le cluster a ete recree, demande le nouveau .env a l'admin
     et remplace agent\.env.

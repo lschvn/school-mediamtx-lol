@@ -125,7 +125,7 @@ test('full watch flow: session -> agent gets key + WHIP -> streaming -> stop', a
   const agentId = reg.body.id;
   const polled = await call('GET', `/api/agent/${agentId}/commands`, undefined, agentHeaders);
   assert.deepEqual(polled.body.commands, [{
-    type: 'watch', sessionId: s.body.id, gameId: 777, platformId: 'EUW1', encryptionKey: 'SECRETKEY',
+    type: 'watch', sessionId: s.body.id, riotId: 'Faker#KR1', gameId: 777, platformId: 'EUW1', encryptionKey: 'SECRETKEY',
     observerHost: 'spectator.euw1.lol.pvp.net:8080', whipUrl: `http://203.0.113.5:8889/${s.body.id}/whip`,
   }]);
   assert.equal((await call('GET', `/api/sessions/${s.body.id}`)).body.status, 'launching');
