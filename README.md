@@ -69,7 +69,7 @@ Aucune installation (ni Node.js, ni git) : un seul fichier à lancer.
 | Mac Apple Silicon (M1 à M4) | [LoLWatch-Agent-mac-arm64](https://github.com/lschvn/school-mediamtx-lol/releases/download/agent-v1.1.0/LoLWatch-Agent-mac-arm64) |
 | Mac Intel | [LoLWatch-Agent-mac-x64](https://github.com/lschvn/school-mediamtx-lol/releases/download/agent-v1.1.0/LoLWatch-Agent-mac-x64) |
 
-1. Installer [OBS](https://obsproject.com) 30 ou plus et l'ouvrir une fois (c'est tout pour OBS).
+1. Installer [OBS](https://obsproject.com) 30 ou plus. Pas besoin de l'ouvrir : l'agent s'occupe de tout.
 2. Lancer le client LoL et se connecter.
 3. Double-cliquer sur l'agent. Au premier lancement, il demande :
    l'**adresse de l'API** et le **jeton des agents**, donnés par l'admin (les deux premières lignes de
@@ -89,6 +89,10 @@ comportement (il faut alors activer le WebSocket à la main et renseigner `OBS_W
 - **Mac** : dans le Terminal, `chmod +x LoLWatch-Agent-mac-arm64`, puis clic droit → *Ouvrir* → *Ouvrir* la première
   fois (l'exécutable n'est pas signé par Apple). Si macOS refuse encore :
   `xattr -d com.apple.quarantine LoLWatch-Agent-mac-arm64`.
+  À la première diffusion, macOS demande d'autoriser OBS à **enregistrer l'écran** (Réglages Système →
+  Confidentialité et sécurité → Enregistrement de l'écran et de l'audio système → OBS), puis de relancer OBS.
+- **Compte Riot du PC de stream** : Riot n'autorise plus le mode spectateur que sur les parties des **amis en ligne**
+  du compte connecté au client LoL. Ajouter en ami, sur ce compte, les joueurs que l'équipe veut regarder.
 
 Le repo est public : ces exécutables ne contiennent **ni adresse ni jeton**. Pour en publier une nouvelle version :
 `git tag agent-v1.2.0 && git push origin agent-v1.2.0` (GitHub Actions les construit et les attache à la Release),
@@ -100,7 +104,7 @@ déjà intégrés, dans `dist/agent/` : à ne jamais publier.
 
 **Une seule fois :**
 
-1. Installer [OBS](https://obsproject.com) 30 ou plus et l'ouvrir une fois.
+1. Installer [OBS](https://obsproject.com) 30 ou plus (pas besoin de l'ouvrir).
 2. Récupérer le projet et le `.env` :
    ```
    git clone https://github.com/lschvn/school-mediamtx-lol.git
@@ -121,7 +125,8 @@ Ouvrir l'adresse de l'app (`http://IP_DU_NŒUD:30080`, affichée par `monitor.sh
 Quand il est en partie, il passe **Live** : un tap lance la diffusion et le lecteur. On peut aussi scanner le QR code
 d'une session.
 
-> Le mode spectateur de Riot n'accepte une partie qu'environ **3 minutes après son début**.
+> Le mode spectateur de Riot n'accepte une partie qu'environ **3 minutes après son début**, et seulement si le joueur
+> est **ami** avec le compte Riot connecté sur le PC de stream.
 
 ---
 
@@ -289,9 +294,10 @@ Après une recréation, l'IP et le `AGENT_TOKEN` changent : relancer `./scripts/
 |---|---|---|
 | « Fichier agent\\.env introuvable » | Le `.env` n'est pas au bon endroit, ou s'appelle `.env.txt` | Le placer dans `agent\` sous le nom exact `.env` |
 | « The League client is not running » | LoL pas lancé, ou installé ailleurs | Lancer LoL. Sinon ajouter `LOL_DIR=D:\...\League of Legends` dans `agent\.env` |
-| « OBS n'a jamais été lancé sur ce PC » | OBS pas installé, ou jamais ouvert | Installer OBS 30+, l'ouvrir une fois, relancer l'agent |
+| « OBS est introuvable » | OBS pas installé, ou installé ailleurs | Installer OBS 30+ (dossier par défaut), relancer l'agent |
 | OBS se ferme et se rouvre au démarrage de l'agent | Normal la première fois | L'agent active le serveur WebSocket et le mode Simple, puis relance OBS |
 | « The API refused AGENT_TOKEN » | Le cluster a été recréé | Récupérer le nouveau `.env` auprès de l'admin |
+| « Échec de la connexion au serveur Spectateur » | Le joueur n'est pas ami avec le compte Riot du PC de stream | L'ajouter en ami sur ce compte (règle Riot) |
 | « Chargement des données spectateur impossible » | Partie commencée il y a moins de 3 min, ou déjà finie | Attendre quelques minutes, ou choisir une partie en cours |
 | Aucun ami n'apparaît « Live » | Clé Riot absente ou expirée (24 h) | Mettre une nouvelle clé dans `k8s/secret.yaml` (voir 3.4) |
 | La vidéo ne s'affiche pas sur le téléphone | Ports bloqués | Vérifier que 8889/tcp et 8189/udp sont ouverts (`infra-kapsule/firewall.tf`) |

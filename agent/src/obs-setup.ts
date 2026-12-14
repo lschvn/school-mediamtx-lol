@@ -143,6 +143,15 @@ async function quitObs() {
   }
 }
 
+// Written once on a PC where OBS was never opened (user.ini since OBS 31, global.ini before).
+export const FIRST_RUN_INI = '[General]\r\nFirstRun=true\r\nEnableAutoUpdates=false\r\n';
+
+function obsInstalled(): boolean {
+  if (process.platform === 'win32') return WIN_OBS.some((p) => existsSync(p));
+  if (process.platform === 'darwin') return existsSync('/Applications/OBS.app');
+  return true;
+}
+
 function startObs(): boolean {
   const opts = { detached: true, stdio: 'ignore' as const };
   if (process.platform === 'win32') {
@@ -179,7 +188,12 @@ async function waitForPort(timeoutMs: number) {
 export async function setupObs(log: (...a: unknown[]) => void): Promise<string> {
   const dir = obsConfigDir();
   if (!existsSync(dir)) {
-    throw new Error(`OBS n'a jamais été lancé sur ce PC (${dir} introuvable). Installer OBS 30+ (https://obsproject.com), l'ouvrir une fois, puis relancer l'agent.`);
+    if (!obsInstalled()) throw new Error("OBS est introuvable. L'installer (https://obsproject.com, version 30 ou plus) puis relancer l'agent.");
+    // OBS installed but never opened: mark its first-run wizard as done and turn off the update prompt,
+    // so it starts without any window to answer. OBS creates its default profile (Simple output) itself.
+    mkdirSync(dir, { recursive: true });
+    for (const f of ['user.ini', 'global.ini']) writeFileSync(join(dir, f), FIRST_RUN_INI);
+    log('OBS: première utilisation, configuration initiale créée');
   }
   const plan = planObsConfig(dir);
   const running = await obsRunning();

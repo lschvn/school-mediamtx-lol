@@ -5,8 +5,10 @@ A faire une seule fois sur ce PC :
   0. git clone https://github.com/lschvn/school-mediamtx-lol.git
      puis enregistrer le fichier .env donne par l'admin dans le dossier agent\
      (nom exact : .env, pas .env.txt).
-  1. Installer OBS 30 ou plus recent et l'ouvrir une fois. C'est tout : l'agent
+  1. Installer OBS 30 ou plus recent, sans l'ouvrir. C'est tout : l'agent
      configure OBS lui-meme (serveur WebSocket, mode de sortie, scene, video).
+  2. Sur le compte Riot connecte a ce PC, ajouter en ami les joueurs a regarder :
+     Riot n'autorise le mode spectateur que sur les parties des amis en ligne.
 
 A chaque fois :
   1. Lancer le client League of Legends et se connecter.
@@ -21,6 +23,8 @@ Problemes frequents :
   - "The League client is not running" : le client LoL n'est pas lance ou pas connecte.
     S'il n'est pas dans C:\Riot Games\League of Legends, ajoute dans .env :
     LOL_DIR=D:\chemin\vers\League of Legends
-  - "OBS n'a jamais ete lance sur ce PC" : installer OBS, l'ouvrir une fois, relancer l'agent.
+  - "OBS est introuvable" : installer OBS (dossier par defaut), relancer l'agent.
+  - "Echec de la connexion au serveur Spectateur" : le joueur n'est pas ami avec le compte
+    Riot de ce PC. L'ajouter en ami, puis relancer "Regarder".
   - "The API refused AGENT_TOKEN" : le cluster a ete recree, demande le nouveau .env a l'admin
     et remplace agent\.env.

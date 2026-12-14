@@ -93,7 +93,8 @@ export async function prepareScene(obs: Obs, video: VideoProfile) {
       inputKind: win ? 'game_capture' : 'screen_capture',
       inputSettings: win
         ? { capture_mode: 'window', window: 'League of Legends (TM) Client:RiotWindowClass:League of Legends.exe', capture_cursor: false }
-        : { type: 1, application: 'com.riotgames.LeagueofLegends.GameClient' },
+        : // macOS ScreenCaptureKit source: type 2 = application capture (1 = window, which needs a window number).
+          { type: 2, application: 'com.riotgames.LeagueofLegends.GameClient', show_cursor: false },
     });
   }
   await obs.call('SetCurrentProgramScene', { sceneName: SCENE });
