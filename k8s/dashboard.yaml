@@ -53,7 +53,19 @@ data:
           },
           "fieldConfig": {
             "defaults": {
-              "unit": "none"
+              "unit": "none",
+              "color": {
+                "mode": "shades",
+                "fixedColor": "#3cc98a"
+              },
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 14,
+                "gradientMode": "opacity",
+                "showPoints": "never",
+                "lineInterpolation": "smooth",
+                "axisBorderShow": false
+              }
             },
             "overrides": []
           },
@@ -91,7 +103,19 @@ data:
           },
           "fieldConfig": {
             "defaults": {
-              "unit": "bps"
+              "unit": "bps",
+              "color": {
+                "mode": "shades",
+                "fixedColor": "#3cc98a"
+              },
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 14,
+                "gradientMode": "opacity",
+                "showPoints": "never",
+                "lineInterpolation": "smooth",
+                "axisBorderShow": false
+              }
             },
             "overrides": []
           },
@@ -129,7 +153,19 @@ data:
           },
           "fieldConfig": {
             "defaults": {
-              "unit": "none"
+              "unit": "none",
+              "color": {
+                "mode": "shades",
+                "fixedColor": "#3cc98a"
+              },
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 14,
+                "gradientMode": "opacity",
+                "showPoints": "never",
+                "lineInterpolation": "smooth",
+                "axisBorderShow": false
+              }
             },
             "overrides": []
           },
@@ -151,5 +187,7 @@ data:
             }
           ]
         }
-      ]
+      ],
+      "style": "dark",
+      "description": "Invade nightly: one green line per series (shades), soft fade under it, no points."
     }

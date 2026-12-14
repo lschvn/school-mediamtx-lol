@@ -2,6 +2,10 @@
 alertmanager:
   enabled: false
 grafana:
+  # Dark, like the Invade design system the web app uses (api/src/invade.css).
+  grafana.ini:
+    users:
+      default_theme: dark
   sidecar:
     dashboards:
       # Import every ConfigMap labelled grafana_dashboard=1 (k8s/dashboard.yaml).

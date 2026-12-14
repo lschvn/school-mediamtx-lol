@@ -16,7 +16,7 @@ spec:
       containers:
         - name: api
           # REGISTRY = terraform -chdir=infra-kapsule output -raw registry
-          image: rg.fr-par.scw.cloud/lol-ianis/lol-api:tp1
+          image: rg.fr-par.scw.cloud/lol-ianis/lol-api:tp2
           ports:
             - {name: http, containerPort: 3000}
           env:

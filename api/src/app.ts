@@ -8,7 +8,7 @@ import { pathReady, streamUrls } from './mediamtx.ts';
 import { parseRiotId, RiotError, type LiveGame, type RiotClient } from './riot.ts';
 import type { Relays } from './relays.ts';
 import { isActive, type DataStore, type Relay, type Session, type SessionStatus } from './store.ts';
-import { webPage } from './web.ts';
+import { invadeCss, webPage } from './web.ts';
 
 export type Deps = {
   riot: RiotClient;
@@ -296,6 +296,11 @@ export function createApp(deps: Deps) {
   route('GET', '/', async ({ res }) => {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
     res.end(webPage());
+    return undefined;
+  });
+  route('GET', '/invade.css', async ({ res }) => {
+    res.writeHead(200, { 'content-type': 'text/css; charset=utf-8', 'cache-control': 'public, max-age=3600' });
+    res.end(invadeCss);
     return undefined;
   });
 
