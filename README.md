@@ -66,9 +66,9 @@ Aucune installation (ni Node.js, ni git) : un seul fichier à lancer.
 
 | Système | Téléchargement |
 |---|---|
-| Windows | [LoLWatch-Agent-windows.exe](https://github.com/lschvn/school-mediamtx-lol/releases/download/agent-v1.2.0/LoLWatch-Agent-windows.exe) |
-| Mac Apple Silicon (M1 à M4) | [LoLWatch-Agent-mac-arm64](https://github.com/lschvn/school-mediamtx-lol/releases/download/agent-v1.2.0/LoLWatch-Agent-mac-arm64) |
-| Mac Intel | [LoLWatch-Agent-mac-x64](https://github.com/lschvn/school-mediamtx-lol/releases/download/agent-v1.2.0/LoLWatch-Agent-mac-x64) |
+| Windows | [LoLWatch-Agent-windows.exe](https://github.com/lschvn/school-mediamtx-lol/releases/download/agent-v1.2.1/LoLWatch-Agent-windows.exe) |
+| Mac Apple Silicon (M1 à M4) | [LoLWatch-Agent-mac-arm64](https://github.com/lschvn/school-mediamtx-lol/releases/download/agent-v1.2.1/LoLWatch-Agent-mac-arm64) |
+| Mac Intel | [LoLWatch-Agent-mac-x64](https://github.com/lschvn/school-mediamtx-lol/releases/download/agent-v1.2.1/LoLWatch-Agent-mac-x64) |
 
 1. Installer [OBS](https://obsproject.com) 30 ou plus. Pas besoin de l'ouvrir : l'agent s'occupe de tout.
 2. Lancer le client LoL et se connecter, avec un compte **ami** des joueurs à regarder (voir plus bas).
@@ -98,8 +98,8 @@ comportement (il faut alors activer le WebSocket à la main et renseigner `OBS_W
   du compte connecté au client LoL. Ajouter en ami, sur ce compte, les joueurs que l'équipe veut regarder.
 
 Le repo est public : ces exécutables ne contiennent **ni adresse ni jeton**. Pour en publier une nouvelle version :
-`git tag agent-v1.3.0 && git push origin agent-v1.3.0` (GitHub Actions les construit et les attache à la Release),
-puis remplacer `agent-v1.2.0` par le nouveau tag dans les liens ci-dessus.
+`git tag agent-v1.2.2 && git push origin agent-v1.2.2` (GitHub Actions les construit et les attache à la Release),
+puis remplacer `agent-v1.2.1` par le nouveau tag dans les liens ci-dessus.
 Pour un usage interne, `./scripts/build-agent.sh` construit des exécutables avec l'adresse et le jeton du cluster
 déjà intégrés, dans `dist/agent/` : à ne jamais publier.
 
