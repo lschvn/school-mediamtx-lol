@@ -1,0 +1,28 @@
+﻿LoL Watch - PC de stream
+========================
+
+A faire une seule fois sur ce PC :
+  0. git clone https://github.com/lschvn/school-mediamtx-lol.git
+     puis enregistrer le fichier .env donne par l'admin dans le dossier agent\
+     (nom exact : .env, pas .env.txt).
+  1. Installer OBS 30 ou plus recent.
+  2. Dans OBS : Outils > Parametres du serveur WebSocket > cocher "Activer le serveur WebSocket" (port 4455).
+     Note le mot de passe ("Afficher les informations de connexion").
+  3. Dans OBS : Parametres > Sortie > Mode de sortie : Simple.
+
+A chaque fois :
+  1. Lancer le client League of Legends et se connecter.
+  2. Ouvrir OBS.
+  3. Double-cliquer sur LANCER-AGENT.bat et laisser la fenetre ouverte.
+     (La premiere fois, il installe Node.js et demande le mot de passe OBS.)
+
+C'est tout : quand quelqu'un clique sur "Regarder" dans l'app, ce PC lance le
+mode spectateur et diffuse tout seul. Un PC diffuse une partie a la fois.
+
+Problemes frequents :
+  - "The League client is not running" : le client LoL n'est pas lance ou pas connecte.
+    S'il n'est pas dans C:\Riot Games\League of Legends, ajoute dans .env :
+    LOL_DIR=D:\chemin\vers\League of Legends
+  - Erreur d'authentification OBS : supprime la ligne OBS_WS_PASSWORD de .env et relance.
+  - "The API refused AGENT_TOKEN" : le cluster a ete recree, demande le nouveau .env a l'admin
+    et remplace agent\.env (le mot de passe OBS sera redemande).

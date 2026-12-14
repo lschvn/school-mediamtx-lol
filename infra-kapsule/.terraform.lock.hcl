@@ -6,6 +6,7 @@ provider "registry.terraform.io/hashicorp/random" {
   constraints = "~> 3.6"
   hashes = [
     "h1:7uiStw0Rl9KOdX5UNMG/sp9nyadoD4LZekQTiYlYPhE=",
+    "h1:PlW+UZ4EElQF3NQwf41KQwavFujab3Czc51zu9dyVM8=",
     "zh:05f4734c1f0be840b711b3eff259ebc5fca436784c728955b1678078466f48d7",
     "zh:0b91bf19371d012434eba1deeb6aab77158def9b39601dcbd94450b3974a2a26",
     "zh:0ee6eacd47ec00183d55d726a4b6c4ce951a199f944bf22f1aa58392ebdfa7a2",
@@ -26,6 +27,7 @@ provider "registry.terraform.io/scaleway/scaleway" {
   version     = "2.94.1"
   constraints = "~> 2.50"
   hashes = [
+    "h1:USANEJU1of9nj2RJCyWVSm5r6FmrZhNBIa76cZZ0lsA=",
     "h1:myz2mFgfGCfK1ws+AnZwhCaDEeJ52rIs06qvfncPXYs=",
     "zh:22afc2e9d7a7247e5ddfda06cb396331beb1bbe5e5bb5fec055e1078fe023fb8",
     "zh:2cabe1f1b267ff3d560698fc23a3e28315b907c2ac3a98f3f8f42b1b39622e4a",

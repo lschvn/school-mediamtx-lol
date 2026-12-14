@@ -12,9 +12,9 @@ resource "scaleway_k8s_cluster" "lol" {
 }
 
 resource "scaleway_k8s_pool" "workers" {
-  cluster_id  = scaleway_k8s_cluster.lol.id
-  name        = "workers-${var.equipe}"
-  node_type   = "DEV1-M"
+  cluster_id = scaleway_k8s_cluster.lol.id
+  name       = "workers-${var.equipe}"
+  node_type  = "DEV1-M"
   # Kapsule's autoscaler adds a worker when a relay pod stays Pending (max one relay per node).
   size        = 1
   min_size    = 1

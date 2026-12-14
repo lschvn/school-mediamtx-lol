@@ -3,14 +3,15 @@
 #   30080/tcp  API (Service NodePort)
 #   8889/tcp   MediaMTX WHIP/WHEP (hostPort of the relay pods)
 #   8189/udp   WebRTC media (hostPort), 8189/tcp as fallback
-data "scaleway_instance_security_group" "kapsule" {
-  name       = "Kapsule default security group"
-  zone       = var.zone
-  depends_on = [scaleway_k8s_pool.workers]
+# Several Kapsule clusters in the same project share that security group name: take the one
+# attached to a node of OUR pool, so we never rewrite another team's rules.
+data "scaleway_instance_server" "worker" {
+  name = scaleway_k8s_pool.workers.nodes[0].name
+  zone = var.zone
 }
 
 resource "scaleway_instance_security_group_rules" "kapsule" {
-  security_group_id = data.scaleway_instance_security_group.kapsule.id
+  security_group_id = data.scaleway_instance_server.worker.security_group_id
 
   dynamic "inbound_rule" {
     for_each = [

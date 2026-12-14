@@ -1,0 +1,3 @@
+# Windows scripts of the stream PCs keep CRLF whatever the clone's core.autocrlf.
+*.bat text eol=crlf
+*.ps1 text eol=crlf

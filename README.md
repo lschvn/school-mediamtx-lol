@@ -154,6 +154,33 @@ App web et `API_URL` de l'agent : `http://IP_DU_NŒUD:30080`. `infra-kapsule/fir
 Test de charge (HPA) : `docker run --rm -i -e URL=http://IP_DU_NŒUD:30080/api/load grafana/k6 run - < k8s/charge.js`,
 et dans un autre terminal `kubectl get hpa -w`.
 
+## Mode d'emploi rapide (cluster déployé)
+
+Un Mac (ou PC) **admin** pilote le cluster et regarde Grafana. Les **PC de stream** (Windows, LoL + OBS) lancent chacun
+un agent. L'API donne chaque partie à regarder à un PC libre (un PC = une partie à la fois).
+
+**Admin, une fois le cluster prêt :**
+
+```bash
+./scripts/env-agent.sh   # écrit dist/agent.env : adresse de l'API + AGENT_TOKEN déjà remplis
+./scripts/monitor.sh     # ouvre Grafana, affiche le mot de passe, les PC connectés, les HPA et les pods
+```
+
+`dist/agent.env` contient `AGENT_TOKEN` : ne le donner qu'aux PC de stream de l'équipe. Le refaire après chaque
+recréation du cluster.
+
+**Chaque PC de stream (Windows) :**
+
+1. `git clone https://github.com/lschvn/school-mediamtx-lol.git`
+2. Enregistrer le fichier reçu sous `agent\.env` (nom exact `.env`, pas `.env.txt`).
+3. Lancer le client LoL, ouvrir OBS (serveur WebSocket activé, voir `agent/LISEZMOI-PC-STREAM.txt`),
+   puis double-cliquer sur `agent\LANCER-AGENT.bat`.
+
+La première fois, le lanceur installe Node.js (winget) et demande le mot de passe WebSocket d'OBS. Le nom de l'agent
+est le nom du PC. Si l'agent s'arrête, il est relancé tout seul.
+
+**Téléphones :** l'adresse de l'app (`http://IP_DU_NŒUD:30080`) ou le QR code d'une session.
+
 ## Supervision et autoscaling vidéo (Prometheus, Grafana, Adapter)
 
 Prometheus collecte le CPU de l'API et le débit sortant de chaque relais MediaMTX. Prometheus Adapter expose ce débit
