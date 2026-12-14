@@ -1,52 +1,297 @@
-# school-mediamtx-lol — LoL Watch Mobile
+# LoL Watch Mobile
 
-Projet M2 DFS / Infrastructure : regarder en direct, depuis son téléphone, la partie de League of Legends d'un ami.
-Le client LoL n'existe pas sur mobile : un PC lance le mode spectateur, OBS filme la fenêtre du jeu et
-l'envoie à MediaMTX (WHIP), et le téléphone lit le flux en WebRTC (WHEP).
+Regarder en direct, depuis son téléphone, la partie de League of Legends d'un ami.
+
+Le client LoL n'existe pas sur mobile. Un **PC de stream** lance donc le mode spectateur, OBS filme la fenêtre
+du jeu et l'envoie à un relais vidéo **MediaMTX** dans le cloud, et le **téléphone** lit la vidéo en WebRTC.
+
+> Projet M2 DFS / Infrastructure : un service autoscalable sur Scaleway (Terraform, Kubernetes Kapsule,
+> Prometheus, Grafana).
 
 ```
- Téléphone (app Expo / navigateur)        Serveur                                  PC Windows
-  Liste d'amis + « Regarder »  ──HTTP──▶  api/  (Riot API, sessions)  ◀──long poll── agent/
-                                            │ Riot ID → PUUID → partie en cours        │ LCU : lance le spectateur
-                                            ▼   (gameId + clé spectateur)             ▼ OBS : capture + WHIP
-  Lecteur WebRTC  ◀────────WHEP──────────  MediaMTX  ◀───────────WHIP───────────────  OBS
+  Téléphone                    Cloud Scaleway (Kubernetes)                     PC de stream (Windows)
+ ┌──────────────┐   HTTP    ┌──────────────────────────────┐   ordres   ┌──────────────────────────┐
+ │ App / navig. │ ────────▶ │ API  (Riot, sessions, amis)  │ ─────────▶ │ agent                    │
+ │ « Regarder » │           │   └─ PostgreSQL              │            │  ├─ LoL : mode spectateur│
+ │              │   WebRTC  │ MediaMTX (relais vidéo)      │    WHIP    │  └─ OBS : capture + envoi│
+ │ Lecteur  ◀───┼───────────┤                              │ ◀───────── │                          │
+ └──────────────┘           │ Prometheus + Grafana         │            └──────────────────────────┘
+                            └──────────────────────────────┘
+                                         ▲
+                                         │ kubectl, Grafana
+                                  Poste admin (Mac)
 ```
 
-| Dossier | Rôle |
+---
+
+## Sommaire
+
+1. [Qui fait quoi](#1-qui-fait-quoi)
+2. [Utiliser le service (cluster déjà en ligne)](#2-utiliser-le-service-cluster-déjà-en-ligne)
+3. [Déployer le cluster depuis zéro](#3-déployer-le-cluster-depuis-zéro)
+4. [Comment ça monte en charge](#4-comment-ça-monte-en-charge)
+5. [Fin de séance : tout supprimer](#5-fin-de-séance--tout-supprimer)
+6. [Dépannage](#6-dépannage)
+7. [Référence](#7-référence)
+
+---
+
+## 1. Qui fait quoi
+
+| Rôle | Machine | Ce qu'il fait |
+|---|---|---|
+| **Admin** | Un Mac (ou PC) | Crée le cluster, déploie l'app, distribue le `.env` des PC de stream, regarde Grafana. Seul à avoir les accès Scaleway et Kubernetes. |
+| **PC de stream** | Windows avec LoL + OBS | Fait tourner **un agent**. Quand quelqu'un clique sur « Regarder », l'API lui confie la partie : il lance le spectateur et diffuse. Un PC = une partie à la fois. |
+| **Spectateur** | Téléphone ou navigateur | Ouvre l'app, ajoute ses amis (`Pseudo#TAG`) et regarde ceux qui sont « Live ». Rien à installer. |
+
+---
+
+## 2. Utiliser le service (cluster déjà en ligne)
+
+### Admin : préparer et surveiller
+
+```bash
+./scripts/env-agent.sh     # crée dist/agent.env (adresse de l'API + AGENT_TOKEN déjà remplis)
+./scripts/monitor.sh       # ouvre Grafana et affiche les PC connectés, l'autoscaling, les pods
+```
+
+- Envoie `dist/agent.env` aux PC de stream de l'équipe, **et à personne d'autre** : il contient le jeton des agents.
+- `monitor.sh` affiche l'adresse de l'app, le mot de passe Grafana (utilisateur `admin`) et se rafraîchit toutes les
+  10 s. `Ctrl+C` pour quitter.
+
+### PC de stream : 3 étapes
+
+**Une seule fois :**
+
+1. Installer [OBS](https://obsproject.com) 30 ou plus.
+2. Dans OBS : **Outils → Paramètres du serveur WebSocket** → cocher *Activer* (port 4455) et noter le mot de passe.
+   Puis **Paramètres → Sortie → Mode : Simple**.
+3. Récupérer le projet et le `.env` :
+   ```
+   git clone https://github.com/lschvn/school-mediamtx-lol.git
+   ```
+   Enregistrer le fichier reçu de l'admin dans `school-mediamtx-lol\agent\` sous le nom **`.env`**
+   (attention, pas `.env.txt`).
+
+**À chaque fois :**
+
+1. Lancer le client League of Legends et se connecter.
+2. Ouvrir OBS.
+3. Double-cliquer sur **`agent\LANCER-AGENT.bat`** et laisser la fenêtre ouverte.
+
+Au premier lancement, il installe Node.js tout seul et demande le mot de passe WebSocket d'OBS. Ensuite il ne pose
+plus de question. Le PC apparaît sous son nom Windows, et l'agent redémarre tout seul s'il s'arrête.
+
+### Spectateur
+
+Ouvrir l'adresse de l'app (`http://IP_DU_NŒUD:30080`, affichée par `monitor.sh`), ajouter un ami avec `Pseudo#TAG`.
+Quand il est en partie, il passe **Live** : un tap lance la diffusion et le lecteur. On peut aussi scanner le QR code
+d'une session.
+
+> Le mode spectateur de Riot n'accepte une partie qu'environ **3 minutes après son début**.
+
+---
+
+## 3. Déployer le cluster depuis zéro
+
+Tout se fait depuis le poste admin. Compter environ 20 minutes, dont 10 d'attente pour le cluster.
+
+### 3.1 Outils
+
+```bash
+brew install hashicorp/tap/terraform helm scw kubectl
+```
+
+Il faut aussi Docker (Docker Desktop ou OrbStack) démarré.
+
+### 3.2 Identifiants Scaleway
+
+1. Console Scaleway → **IAM → API keys → Generate API key**, avec le projet du TP par défaut.
+2. Dans un terminal :
+   ```bash
+   scw init
+   ```
+   Coller la *Secret key*, puis l'*Access key* **de la même clé**, puis choisir l'organisation et le projet.
+3. Vérifier : `scw k8s version list` doit afficher des versions.
+
+Droits nécessaires sur le projet : `KubernetesFullAccess`, `PrivateNetworksFullAccess`,
+`RelationalDatabasesFullAccess`, `ContainerRegistryFullAccess`, `InstancesFullAccess`.
+
+### 3.3 Créer le cluster (Terraform)
+
+```bash
+cd infra-kapsule
+cp terraform.tfvars.example terraform.tfvars    # equipe = votre nom d'équipe, version_k8s = scw k8s version list
+terraform init
+terraform plan -out=creation.tfplan             # relire : uniquement des créations
+terraform apply creation.tfplan                 # ~10 min
+terraform output -raw kubeconfig > ../kubeconfig
+cd ..
+```
+
+Ça crée : un réseau privé, le cluster Kapsule, un pool de 1 à 3 workers, une base PostgreSQL privée, un registre
+d'images et les règles du pare-feu (30080, 8889, 8189).
+
+### 3.4 Déployer l'application
+
+```bash
+export KUBECONFIG=$PWD/kubeconfig
+kubectl get nodes -o wide                       # 1 nœud Ready avec une EXTERNAL-IP
+
+# Image de l'API
+REGISTRY=$(terraform -chdir=infra-kapsule output -raw registry)
+scw registry login
+docker buildx build --platform linux/amd64 -t $REGISTRY/lol-api:tp1 --push api
+#  → si votre registre n'est pas rg.fr-par.scw.cloud/lol-ianis, adapter l'image dans k8s/api.yaml
+
+# Namespace et secret (k8s/secret.yaml est ignoré par git)
+kubectl create namespace lol
+kubectl config set-context --current --namespace=lol
+cat > k8s/secret.yaml <<EOF
+apiVersion: v1
+kind: Secret
+metadata: {name: lolwatch, namespace: lol}
+type: Opaque
+stringData:
+  RIOT_API_KEY: "RGAPI-a-remplacer"
+  AGENT_TOKEN: "$(openssl rand -hex 24)"
+  DATABASE_URL: "$(terraform -chdir=infra-kapsule output -raw database_url)"
+EOF
+
+# API, relais MediaMTX, autoscaling CPU
+kubectl apply -f k8s/secret.yaml -f k8s/rbac.yaml -f k8s/mediamtx.yaml -f k8s/api.yaml -f k8s/hpa-api.yaml
+kubectl rollout status deployment/api
+curl http://IP_DU_NŒUD:30080/health             # → 200
+```
+
+**Clé Riot** : en créer une sur [developer.riotgames.com](https://developer.riotgames.com) (elle expire toutes les
+24 h), la mettre à la place de `RGAPI-a-remplacer` dans `k8s/secret.yaml`, puis :
+
+```bash
+kubectl apply -f k8s/secret.yaml && kubectl rollout restart deployment/api
+```
+
+### 3.5 Supervision (Prometheus, Grafana, Adapter)
+
+```bash
+helm repo add pc https://prometheus-community.github.io/helm-charts && helm repo update
+
+# Prometheus + Grafana
+helm upgrade --install mon pc/kube-prometheus-stack -n obs --create-namespace \
+  --version 96.2.1 -f k8s/prometheus-values.yaml --wait
+
+# Métriques des relais, règle de débit, dashboard Grafana
+kubectl apply -f k8s/podmonitor.yaml -f k8s/debit.yaml -f k8s/dashboard.yaml
+
+# Prometheus Adapter + autoscaling vidéo
+helm upgrade --install adapt pc/prometheus-adapter -n obs --version 5.4.4 -f k8s/adapter-values.yaml --wait
+kubectl apply -f k8s/hpa-video.yaml
+```
+
+Vérifier :
+
+```bash
+kubectl get hpa                                 # api: cpu x%/60%   mediamtx: 0/4M
+kubectl get --raw "/apis/custom.metrics.k8s.io/v1beta1/namespaces/lol/pods/*/lol_relay_bps"
+./scripts/monitor.sh                            # dashboard « LoL Watch » dans Grafana
+```
+
+C'est prêt : passer à la [section 2](#2-utiliser-le-service-cluster-déjà-en-ligne) (`./scripts/env-agent.sh`).
+
+---
+
+## 4. Comment ça monte en charge
+
+| Quoi | Déclencheur | Effet | Fichier |
+|---|---|---|---|
+| **Pods API** | CPU moyen > 60 % | 1 à 6 copies de l'API, qui partagent PostgreSQL | `k8s/hpa-api.yaml` |
+| **Relais vidéo** | Débit sortant moyen > 4 Mbit/s par relais | 1 à 3 relais MediaMTX, jamais retirés automatiquement | `k8s/hpa-video.yaml` |
+| **Machines** | Un relais ne trouve pas de place (un relais par machine) | Kapsule ajoute un worker, jusqu'à 3 | `infra-kapsule/main.tf` |
+
+Chaque session garde son relais du début à la fin : l'API choisit le relais prêt le moins chargé et donne à OBS et
+au téléphone l'IP publique de **sa** machine.
+
+Le débit vient de Prometheus (`lol_relay_bps` = 8 × variation de `paths_outbound_bytes`, en bit/s), que Prometheus
+Adapter rend lisible par Kubernetes. Ajuster le seuil `4M` d'après le débit observé dans Grafana.
+
+**Tester l'autoscaling de l'API :**
+
+```bash
+docker run --rm -i -e URL=http://IP_DU_NŒUD:30080/api/load grafana/k6 run - < k8s/charge.js
+kubectl get hpa -w                              # dans un autre terminal
+```
+
+**Tester l'autoscaling vidéo :** lancer assez de lectures pour dépasser le seuil, puis suivre
+`kubectl get pods -l app=mediamtx -o wide -w` et `kubectl get nodes -w`. Le 2e relais reste *Pending* le temps que
+le nouveau worker arrive (quelques minutes).
+
+---
+
+## 5. Fin de séance : tout supprimer
+
+**Obligatoire** : le cluster, les machines et la base coûtent de l'argent tant qu'ils existent.
+
+1. Exporter le dashboard Grafana (JSON) et les captures utiles.
+2. Supprimer :
+   ```bash
+   export KUBECONFIG=$PWD/kubeconfig
+   kubectl -n lol delete hpa api mediamtx
+   helm uninstall adapt mon -n obs
+   kubectl delete namespace lol obs
+   terraform -chdir=infra-kapsule plan -destroy -out=fin.plan
+   terraform -chdir=infra-kapsule apply fin.plan
+   terraform -chdir=infra-kapsule state list   # doit être vide
+   ```
+3. Dans la console Scaleway, vérifier qu'il ne reste ni cluster, ni base, ni IP à votre nom, puis supprimer la clé
+   d'API du TP (IAM → API keys).
+
+Après une recréation, l'IP et le `AGENT_TOKEN` changent : relancer `./scripts/env-agent.sh` et renvoyer le `.env`.
+
+---
+
+## 6. Dépannage
+
+| Symptôme | Cause probable | Solution |
+|---|---|---|
+| « Fichier agent\\.env introuvable » | Le `.env` n'est pas au bon endroit, ou s'appelle `.env.txt` | Le placer dans `agent\` sous le nom exact `.env` |
+| « The League client is not running » | LoL pas lancé, ou installé ailleurs | Lancer LoL. Sinon ajouter `LOL_DIR=D:\...\League of Legends` dans `agent\.env` |
+| Erreur d'authentification OBS | Mauvais mot de passe WebSocket | Supprimer la ligne `OBS_WS_PASSWORD` de `agent\.env` et relancer |
+| « The API refused AGENT_TOKEN » | Le cluster a été recréé | Récupérer le nouveau `.env` auprès de l'admin |
+| « Chargement des données spectateur impossible » | Partie commencée il y a moins de 3 min, ou déjà finie | Attendre quelques minutes, ou choisir une partie en cours |
+| Aucun ami n'apparaît « Live » | Clé Riot absente ou expirée (24 h) | Mettre une nouvelle clé dans `k8s/secret.yaml` (voir 3.4) |
+| La vidéo ne s'affiche pas sur le téléphone | Ports bloqués | Vérifier que 8889/tcp et 8189/udp sont ouverts (`infra-kapsule/firewall.tf`) |
+| `scw` : « API key does not exist » | Secret key et Access key de deux clés différentes | Refaire `scw init` avec les deux valeurs **d'une même** clé |
+
+---
+
+## 7. Référence
+
+### Arborescence
+
+| Dossier / fichier | Rôle |
 |---|---|
-| `api/` | API + app web (Node, sans framework) : statut en direct via l'API Riot, liste d'amis, une session par partie regardée, ordres au PC agent, liens WHIP/WHEP et QR code. |
-| `agent/` | À lancer sur le PC avec LoL + OBS : lance/quitte le spectateur via la LCU (`lockfile`), configure OBS (scène, 720p30, débit, WHIP) et diffuse. |
-| `mobile/` | App Expo : amis avec statut « Live », un tap lance la diffusion et le lecteur. |
-| `docker-compose.yml` | MediaMTX + API. |
-| `design/` | Maquettes. |
+| `api/` | API + app web (Node, sans framework) : API Riot, amis, sessions, ordres aux agents, liens WHIP/WHEP, QR code |
+| `agent/` | Agent des PC de stream : mode spectateur via la LCU, pilotage d'OBS, envoi WHIP. Lanceur `LANCER-AGENT.bat` |
+| `mobile/` | App Expo (amis « Live », lecteur) : `cd mobile && npm install && npx expo start` |
+| `infra-kapsule/` | Terraform du cluster Kubernetes (réseau privé, Kapsule, pool autoscalé, PostgreSQL, registre, pare-feu) |
+| `k8s/` | Manifestes : API, relais MediaMTX, droits, HPA, supervision, valeurs Helm |
+| `scripts/` | `env-agent.sh` (le `.env` des PC de stream), `monitor.sh` (console admin) |
+| `infra/` | Variante simple : une seule VM avec Docker Compose (voir plus bas) |
+| `docker-compose.yml` | API + MediaMTX en local ou sur la VM |
+| `docs/`, `design/` | Brief du projet et maquettes |
 
-## 1. Serveur (MediaMTX + API)
+### Fichiers de supervision (`k8s/`)
 
-```bash
-cp .env.example .env     # HOST_IP, RIOT_API_KEY, AGENT_TOKEN
-docker compose up -d --build
-```
+| Fichier | Rôle |
+|---|---|
+| `prometheus-values.yaml` | Valeurs Helm de `kube-prometheus-stack` 96.2.1 (sans Alertmanager) |
+| `podmonitor.yaml` | Prometheus lit les métriques de chaque relais (port 9998, interne) toutes les 15 s |
+| `debit.yaml` | Règle `lol_relay_bps` : débit sortant par relais en bit/s, 0 au repos |
+| `dashboard.yaml`, `grafana-dashboard.json` | Dashboard « LoL Watch » : CPU de l'API, débit par relais, pods API disponibles |
+| `adapter-values.yaml` | Valeurs Helm de `prometheus-adapter` 5.4.4 : expose `lol_relay_bps` à Kubernetes |
+| `hpa-api.yaml`, `hpa-video.yaml` | Autoscaling de l'API (CPU) et des relais (débit) |
 
-App web : `http://HOST_IP:3000`. Clé Riot : https://developer.riotgames.com (expire toutes les 24 h).
-`AGENT_TOKEN` : secret partagé avec l'agent (`openssl rand -hex 24`).
-
-## 2. Agent sur le PC (Windows, Node ≥ 23.6)
-
-1. OBS 30+ : *Outils → Paramètres du serveur WebSocket* → activer (4455). *Sortie → Mode : Simple*.
-2. Lancer le client LoL et se connecter.
-3. `cd agent`, copier `.env.example` en `.env` (API_URL, AGENT_TOKEN, OBS_WS_PASSWORD), puis `npm install && npm start`.
-
-`AGENT_DRY_RUN=1` teste la chaîne sans LoL ni OBS.
-
-## 3. App mobile
-
-```bash
-cd mobile && npm install && npx expo start
-```
-
-*Watch my friends* → ajouter `Pseudo#TAG` → quand l'ami est en partie il passe « Live » → tap pour regarder.
-
-## API
+### Routes de l'API
 
 | Méthode | Route | |
 |---|---|---|
@@ -54,208 +299,41 @@ cd mobile && npm install && npx expo start
 | GET / POST | `/api/friends` `{riotId}` | Amis avec statut en direct / ajouter |
 | DELETE | `/api/friends/{puuid}` | Retirer un ami |
 | POST | `/api/sessions` `{riotId}` ou `{puuid}` | Regarder une partie (réutilise la session si déjà diffusée) |
-| GET | `/api/sessions/{id}` | Statut + `publishing` (MediaMTX) + URLs WHIP/WHEP/lecteur |
-| GET | `/api/sessions/{id}/qr.svg` | QR code vers `http://HOST:8889/session-xxx` |
+| GET | `/api/sessions/{id}` | Statut, `publishing`, URLs WHIP / WHEP / lecteur |
+| GET | `/api/sessions/{id}/qr.svg` | QR code vers la page de lecture |
 | DELETE | `/api/sessions/{id}` | Arrêter (OBS coupé, spectateur fermé) |
-| GET | `/api/agents` | PC agents connectés |
-| | `/api/agent/register`, `/api/agent/{id}/commands`, `/api/agent/{id}/events` | Canal de l'agent (`X-Agent-Token`) |
+| GET | `/api/agents` | PC de stream connectés |
+| | `/api/agent/register`, `/api/agent/{id}/commands`, `/api/agent/{id}/events` | Canal des agents (en-tête `X-Agent-Token`) |
 
-- Recherches de partie en cache 30 s, 429 de Riot respectés.
-- La clé spectateur n'est envoyée qu'à l'agent.
-- Les sessions dont la partie est finie sont terminées automatiquement.
+Les recherches de partie sont en cache 30 s, les limites de Riot (429) sont respectées, la clé spectateur n'est
+envoyée qu'à l'agent, et les sessions dont la partie est finie se terminent toutes seules.
 
-## Tests
+### Lancer en local (sans cloud)
+
+```bash
+cp .env.example .env            # HOST_IP (IP du PC sur le réseau), RIOT_API_KEY, AGENT_TOKEN
+docker compose up -d --build    # app web sur http://HOST_IP:3000
+```
+
+Agent à la main (Node ≥ 23.6) : `cd agent`, copier `.env.example` en `.env`, puis `npm start`.
+`AGENT_DRY_RUN=1` teste la chaîne sans LoL ni OBS.
+
+### Variante une seule VM (`infra/`)
+
+Une VM Scaleway DEV1-M avec Docker Compose, configurée par cloud-init (clé SSH, Docker, clone du dépôt, `.env`).
+Identifiants dans `SCW_*`, secrets dans `TF_VAR_riot_api_key` et `TF_VAR_agent_token`, puis dans `infra/` :
+`terraform init`, `plan -out=creation.tfplan`, `apply creation.tfplan`. L'app est sur `http://IP_PUBLIQUE`
+(et `:3000` pour l'agent). Même règle : `terraform plan -destroy` puis `apply` en fin de séance.
+
+### Tests
 
 ```bash
 cd api && npm install && npm test
 cd agent && npm install && npm test
 ```
 
-## Déploiement (Scaleway + Terraform)
+### Notes (Windows, LoL, OBS 32)
 
-`infra/` décrit une VM Linux (DEV1-M, Ubuntu Noble, SSD local 40 Go), son IP publique et un security group
-(22 depuis l'IP admin ; 80, 3000, 8889, 8189 tcp et 8189 udp). Au démarrage, cloud-init installe la clé SSH de l'équipe,
-Docker, clone ce dépôt, écrit le `.env` (`HOST_IP` = IP publique) et lance `docker compose up -d --build`
-(l'app web est aussi publiée sur le port 80).
-
-```powershell
-# Identifiants Scaleway (Console > IAM > API keys) dans la session PowerShell
-$env:SCW_ACCESS_KEY = "..." ; $env:SCW_SECRET_KEY = "..."
-$env:SCW_DEFAULT_PROJECT_ID = "..." ; $env:SCW_DEFAULT_ORGANIZATION_ID = "..."
-# Secrets de l'app, jamais dans git
-$env:TF_VAR_riot_api_key = "RGAPI-..." ; $env:TF_VAR_agent_token = "..."
-
-ssh-keygen -t ed25519 -f $HOME\.ssh\lolwatch_ed25519
-cd infra
-copy terraform.tfvars.example terraform.tfvars   # team_id, admin_cidr (curl.exe -4 ifconfig.me)/32, clé .pub
-terraform init
-terraform fmt ; terraform validate
-terraform plan -out=creation.tfplan               # relire avant d'appliquer : ça coûte de l'argent
-terraform apply creation.tfplan
-terraform output                                  # public_ip, web_url, api_url, mediamtx_base_url
-```
-
-Ensuite, dans `agent/.env` : `API_URL` = la valeur de `api_url`, puis relancer l'agent. Dans l'app mobile, régler l'adresse API
-sur la même URL. Contrôles : `terraform plan` doit afficher *No changes* ; sur la VM (`ssh root@IP`),
-`ssh -i ~/.ssh/lolwatch_ed25519 ubuntu@IP`, puis `cloud-init status --wait`, `cd /opt/lol && docker compose ps` et `docker compose logs --tail=50`.
-
-Droits IAM nécessaires sur le projet : `InstancesFullAccess` suffit. Le disque SBS proposé par le cours demande aussi
-`BlockStorageFullAccess`, et la ressource `scaleway_iam_ssh_key` un droit IAM : on les évite (SSD local, clé SSH posée par cloud-init).
-
-La clé Riot de dev expire toutes les 24 h : la mettre à jour dans `/opt/lol/.env` sur la VM puis `docker compose up -d`.
-
-**En fin de séance, obligatoire :**
-
-```powershell
-terraform plan -destroy -out=suppression.tfplan
-terraform apply suppression.tfplan
-terraform state list   # doit être vide
-```
-
-## Kubernetes (Scaleway Kapsule)
-
-L'API est répliquée (Deployment + HPA). Tous ses pods partagent PostgreSQL : sessions, amis, agents et file d'ordres
-des agents (`DATABASE_URL`). Un relais MediaMTX tourne par worker et publie 8889/tcp et 8189/udp sur le nœud.
-Chaque session garde son relais : l'API choisit le pod MediaMTX prêt le moins chargé (`RELAYS=kubernetes`)
-et donne à OBS et au téléphone l'IP publique de son nœud.
-
-Droits IAM sur le projet : `KubernetesFullAccess`, `PrivateNetworksFullAccess`, `RelationalDatabasesFullAccess`,
-`ContainerRegistryFullAccess`.
-
-```powershell
-# 1. Cluster, worker, PostgreSQL privé, registre
-cd infra-kapsule
-copy terraform.tfvars.example terraform.tfvars    # equipe, version_k8s
-terraform init ; terraform validate
-terraform plan -out=creation.tfplan ; terraform apply creation.tfplan
-terraform output -raw kubeconfig > ..\kubeconfig   # ignoré par git
-cd ..
-
-# 2. Accès au cluster
-$env:KUBECONFIG = (Resolve-Path .\kubeconfig).Path
-kubectl get nodes -o wide
-kubectl create namespace lol
-kubectl config set-context --current --namespace=lol
-
-# 3. Image de l'API dans le registre (namespace public : pas d'imagePullSecrets)
-$image = "$(terraform -chdir=infra-kapsule output -raw registry)/lol-api:tp1"
-$env:SCW_SECRET_KEY | docker login rg.fr-par.scw.cloud -u nologin --password-stdin
-docker buildx build --platform linux/amd64 -t $image --push api
-
-# 4. Secret (copier k8s/secret.example.yaml en k8s/secret.yaml, ignoré par git)
-#    DATABASE_URL = terraform -chdir=infra-kapsule output -raw database_url
-kubectl apply -f k8s/secret.yaml -f k8s/rbac.yaml -f k8s/mediamtx.yaml -f k8s/api.yaml -f k8s/hpa-api.yaml
-kubectl rollout status deployment/api ; kubectl get pods -o wide ; kubectl get hpa
-```
-
-App web et `API_URL` de l'agent : `http://IP_DU_NŒUD:30080`. `infra-kapsule/firewall.tf` ouvre dans le groupe de sécurité des nœuds 30080/tcp,
-8889/tcp et 8189/udp+tcp (Kapsule bloque tout le trafic entrant par défaut).
-
-Test de charge (HPA) : `docker run --rm -i -e URL=http://IP_DU_NŒUD:30080/api/load grafana/k6 run - < k8s/charge.js`,
-et dans un autre terminal `kubectl get hpa -w`.
-
-## Mode d'emploi rapide (cluster déployé)
-
-Un Mac (ou PC) **admin** pilote le cluster et regarde Grafana. Les **PC de stream** (Windows, LoL + OBS) lancent chacun
-un agent. L'API donne chaque partie à regarder à un PC libre (un PC = une partie à la fois).
-
-**Admin, une fois le cluster prêt :**
-
-```bash
-./scripts/env-agent.sh   # écrit dist/agent.env : adresse de l'API + AGENT_TOKEN déjà remplis
-./scripts/monitor.sh     # ouvre Grafana, affiche le mot de passe, les PC connectés, les HPA et les pods
-```
-
-`dist/agent.env` contient `AGENT_TOKEN` : ne le donner qu'aux PC de stream de l'équipe. Le refaire après chaque
-recréation du cluster.
-
-**Chaque PC de stream (Windows) :**
-
-1. `git clone https://github.com/lschvn/school-mediamtx-lol.git`
-2. Enregistrer le fichier reçu sous `agent\.env` (nom exact `.env`, pas `.env.txt`).
-3. Lancer le client LoL, ouvrir OBS (serveur WebSocket activé, voir `agent/LISEZMOI-PC-STREAM.txt`),
-   puis double-cliquer sur `agent\LANCER-AGENT.bat`.
-
-La première fois, le lanceur installe Node.js (winget) et demande le mot de passe WebSocket d'OBS. Le nom de l'agent
-est le nom du PC. Si l'agent s'arrête, il est relancé tout seul.
-
-**Téléphones :** l'adresse de l'app (`http://IP_DU_NŒUD:30080`) ou le QR code d'une session.
-
-## Supervision et autoscaling vidéo (Prometheus, Grafana, Adapter)
-
-Prometheus collecte le CPU de l'API et le débit sortant de chaque relais MediaMTX. Prometheus Adapter expose ce débit
-(`lol_relay_bps`, en bit/s) à Kubernetes : le HPA `mediamtx` ajoute un relais quand il dépasse 4 Mbit/s en moyenne,
-et l'autoscaler du pool Kapsule (1 à 3 workers) ajoute une VM quand ce relais reste Pending (un relais par nœud).
-
-Versions utilisées : chart `kube-prometheus-stack` **96.2.1**, chart `prometheus-adapter` **5.4.4**.
-
-| Fichier | Rôle |
-|---|---|
-| `k8s/prometheus-values.yaml` | Valeurs Helm : Alertmanager désactivé, Grafana importe les dashboards de tous les namespaces |
-| `k8s/podmonitor.yaml` | Prometheus interroge chaque relais sur le port `metrics` (9998, interne au cluster) toutes les 15 s |
-| `k8s/debit.yaml` | Règle `lol_relay_bps` = 8 × rate(`paths_outbound_bytes`), 0 pour un relais joignable sans spectateur |
-| `k8s/dashboard.yaml` / `k8s/grafana-dashboard.json` | Dashboard Grafana : CPU API par pod, débit par relais, pods API disponibles |
-| `k8s/adapter-values.yaml` | Valeurs Helm de Prometheus Adapter : `lol_relay_bps` par pod |
-| `k8s/hpa-video.yaml` | HPA des relais, 1 à 3, cible 4M bit/s par pod, pas de baisse automatique |
-
-```powershell
-# 1. Prometheus + Grafana (namespace obs)
-helm repo add pc https://prometheus-community.github.io/helm-charts
-helm repo update
-helm upgrade --install mon pc/kube-prometheus-stack -n obs --create-namespace --version 96.2.1 -f k8s/prometheus-values.yaml
-kubectl get pods -n obs
-kubectl -n obs port-forward svc/prometheus-operated 9090:9090      # http://localhost:9090, Status > Targets, requête up
-
-# 2. Métriques des relais, règle de débit, dashboard
-kubectl apply -f k8s/podmonitor.yaml -f k8s/debit.yaml -f k8s/dashboard.yaml
-#    Prometheus : paths_outbound_bytes puis lol_relay_bps (0 au repos, > 0 pendant une lecture)
-
-# 3. Grafana (utilisateur admin)
-kubectl -n obs get secret mon-grafana -o jsonpath="{.data.admin-password}" |
-  % { [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($_)) }
-kubectl -n obs port-forward svc/mon-grafana 3000:80                # http://localhost:3000, dashboard « LoL Watch »
-
-# 4. Prometheus Adapter, puis vérifier la métrique dans l'API Kubernetes
-helm upgrade --install adapt pc/prometheus-adapter -n obs --version 5.4.4 -f k8s/adapter-values.yaml
-kubectl get apiservice | Select-String custom.metrics
-kubectl get --raw "/apis/custom.metrics.k8s.io/v1beta1/namespaces/lol/pods/*/lol_relay_bps"
-
-# 5. HPA vidéo
-kubectl apply -f k8s/hpa-video.yaml
-kubectl get hpa mediamtx -w
-```
-
-Avec un seul worker, le deuxième relais demandé reste Pending (anti-affinité). Le pool est déjà en autoscaling
-(`infra-kapsule/main.tf` : `min_size = 1`, `max_size = 3`, `ignore_changes = [size]`). Sur un cluster créé avant ce changement :
-
-```powershell
-terraform -chdir=infra-kapsule plan -out=pool.plan
-terraform -chdir=infra-kapsule apply pool.plan
-kubectl get nodes -w
-kubectl get pods -l app=mediamtx -o wide -w     # deuxième terminal : deux relais Ready sur deux workers
-```
-
-Ouvrir ensuite une nouvelle session : l'API la place sur le relais le moins chargé, le QR code porte l'IP de l'autre worker
-et le premier flux continue.
-
-### Fin de séance
-
-Exporter le dashboard (JSON) et les courbes, puis :
-
-```powershell
-kubectl config current-context
-kubectl -n lol delete hpa api mediamtx
-helm uninstall adapt mon -n obs
-kubectl delete namespace lol obs
-terraform -chdir=infra-kapsule plan -destroy -out=fin.plan
-terraform -chdir=infra-kapsule show fin.plan
-terraform -chdir=infra-kapsule apply fin.plan
-terraform -chdir=infra-kapsule state list    # doit être vide
-```
-
-## Notes de test (Windows, LoL, OBS 32)
-
-- Le spectateur ne peut charger une partie qu'environ 3 min après son début (délai spectateur), et plus du tout une fois
-  qu'elle est finie (Riot la liste encore quelques minutes). Dans ces deux cas, le jeu affiche « Chargement des données spectateur
-  impossible » : l'agent coupe alors OBS et passe la session en erreur.
-- `/lol-gameflow/v1/watch/launch` avec les arguments du brief fonctionne. `/lol-spectator/v1/spectate/launch` renvoie une erreur 500 côté Riot.
+- `/lol-gameflow/v1/watch/launch` avec les arguments du brief fonctionne. `/lol-spectator/v1/spectate/launch` renvoie
+  une erreur 500 côté Riot.
+- Si le spectateur ne peut pas charger la partie, l'agent coupe OBS et passe la session en erreur.
