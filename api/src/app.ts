@@ -19,6 +19,8 @@ export type Deps = {
   mediamtxPublicUrl: string;
   mediamtxApiUrl: string;
   agentToken: string;
+  // Grafana page shown in the web app's « Supervision » panel (empty: no panel).
+  grafanaPublicUrl?: string;
   fetch?: typeof fetch;
 };
 
@@ -36,9 +38,15 @@ type Handler = (ctx: Ctx) => Promise<unknown>;
 export function createApp(deps: Deps) {
   const { riot, store, agents, relays } = deps;
   const relayOf = (s: Session): Relay => s.relay ?? { publicUrl: deps.mediamtxPublicUrl, apiUrl: deps.mediamtxApiUrl, name: null };
-  const routes: [string, RegExp, Handler][] = [];
+  const routes: [string, RegExp, Handler, string][] = [];
   const route = (method: string, pattern: string, h: Handler) =>
-    routes.push([method, new RegExp(`^${pattern.replace(/:\w+/g, '([^/]+)')}$`), h]);
+    routes.push([method, new RegExp(`^${pattern.replace(/:\w+/g, '([^/]+)')}$`), h, pattern]);
+
+  // Prometheus counters, read on GET /metrics. Keyed by route pattern (never the raw URL: bounded labels).
+  const httpCount = new Map<string, number>();
+  const httpSeconds = new Map<string, number>();
+  let sessionsCreated = 0;
+  const startedAt = Date.now();
 
   // ---------- helpers ----------
 
@@ -208,6 +216,7 @@ export function createApp(deps: Deps) {
       updatedAt: Date.now(),
     };
     await store.putSession(s);
+    sessionsCreated++;
     await dispatch(s);
     return { status: 201, body: await sessionView(s) };
   });
@@ -287,6 +296,47 @@ export function createApp(deps: Deps) {
 
   route('GET', '/health', async () => ({ ok: true }));
 
+  // Prometheus text format: app state (PCs, sessions, friends), HTTP traffic, Node process.
+  route('GET', '/metrics', async ({ res }) => {
+    const esc = (v: string) => v.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    const out: string[] = [];
+    const metric = (name: string, type: string, help: string, rows: [Record<string, string>, number][]) => {
+      out.push(`# HELP ${name} ${help}`, `# TYPE ${name} ${type}`);
+      for (const [labels, v] of rows) {
+        const l = Object.entries(labels).map(([k, x]) => `${k}="${esc(x)}"`).join(',');
+        out.push(`${name}${l ? `{${l}}` : ''} ${v}`);
+      }
+    };
+    const list = await agents.list();
+    const sessions = await store.sessions();
+    const statuses: SessionStatus[] = ['pending', 'launching', 'streaming', 'ended', 'error'];
+    metric('lol_agents', 'gauge', 'Stream PCs known to the API, by state.', [
+      [{ state: 'online' }, list.filter((a) => a.online).length],
+      [{ state: 'busy' }, list.filter((a) => a.online && a.sessionId).length],
+      [{ state: 'offline' }, list.filter((a) => !a.online).length],
+    ]);
+    metric('lol_sessions', 'gauge', 'Watch sessions, by status.', statuses.map((st) => [{ status: st }, sessions.filter((s) => s.status === st).length]));
+    metric('lol_sessions_created_total', 'counter', 'Watch sessions created since the API started.', [[{}, sessionsCreated]]);
+    metric('lol_friends', 'gauge', 'Players in the friends list.', [[{}, (await store.friends()).length]]);
+    metric('lol_http_requests_total', 'counter', 'HTTP requests, by route and status.', [...httpCount].map(([k, v]) => {
+      const [method, route, status] = k.split('|');
+      return [{ method, route, status }, v];
+    }));
+    metric('lol_http_request_seconds_total', 'counter', 'Time spent answering HTTP requests, by route.', [...httpSeconds].map(([k, v]) => {
+      const [method, route] = k.split('|');
+      return [{ method, route }, v];
+    }));
+    const cpu = process.cpuUsage();
+    const mem = process.memoryUsage();
+    metric('process_cpu_seconds_total', 'counter', 'CPU time used by the API process.', [[{}, (cpu.user + cpu.system) / 1e6]]);
+    metric('process_resident_memory_bytes', 'gauge', 'Resident memory of the API process.', [[{}, mem.rss]]);
+    metric('nodejs_heap_used_bytes', 'gauge', 'V8 heap in use.', [[{}, mem.heapUsed]]);
+    metric('process_uptime_seconds', 'gauge', 'Seconds since the API started.', [[{}, (Date.now() - startedAt) / 1000]]);
+    res.writeHead(200, { 'content-type': 'text/plain; version=0.0.4; charset=utf-8' });
+    res.end(out.join('\n') + '\n');
+    return undefined;
+  });
+
   // Load test route (k6 + HPA): bounded local CPU work, no Riot call, no database.
   route('GET', '/api/load', async ({ url }) => {
     const rounds = Math.min(Math.max(Number(url.searchParams.get('rounds')) || 20_000, 1_000), 200_000);
@@ -296,7 +346,7 @@ export function createApp(deps: Deps) {
   });
   route('GET', '/', async ({ res }) => {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-    res.end(webPage());
+    res.end(webPage(deps.grafanaPublicUrl ?? ''));
     return undefined;
   });
   route('GET', '/invade.css', async ({ res }) => {
@@ -355,14 +405,23 @@ export function createApp(deps: Deps) {
       return res.end();
     }
     const path = url.pathname.replace(/\/+$/, '') || '/';
+    const t0 = performance.now();
+    let routeLabel = 'unmatched';
+    res.on('finish', () => {
+      const key = `${req.method}|${routeLabel}|${res.statusCode}`;
+      httpCount.set(key, (httpCount.get(key) ?? 0) + 1);
+      const rk = `${req.method}|${routeLabel}`;
+      httpSeconds.set(rk, (httpSeconds.get(rk) ?? 0) + (performance.now() - t0) / 1000);
+    });
     let methodMismatch = false;
-    for (const [method, re, h] of routes) {
+    for (const [method, re, h, pattern] of routes) {
       const m = re.exec(path);
       if (!m) continue;
       if (method !== req.method) {
         methodMismatch = true;
         continue;
       }
+      routeLabel = pattern;
       try {
         const out = await h({ req, res, params: m.slice(1), url });
         if (res.headersSent) return;

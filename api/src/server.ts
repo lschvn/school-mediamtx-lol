@@ -37,6 +37,7 @@ const app = createApp({
   mediamtxPublicUrl: config.mediamtxPublicUrl,
   mediamtxApiUrl: config.mediamtxApiUrl,
   agentToken: config.agentToken,
+  grafanaPublicUrl: config.grafanaPublicUrl,
 });
 
 const server = createServer((req, res) => void app.handle(req, res));

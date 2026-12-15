@@ -1,0 +1,8 @@
+# Same rule as k8s/debit.yaml: outbound video bitrate of the relay in bit/s, 0 when nobody watches.
+groups:
+  - name: video
+    rules:
+      - record: lol_relay_bps
+        expr: |
+          8 * sum(rate(paths_outbound_bytes[1m]))
+          or (0 * max(up{job="mediamtx"} == 1))

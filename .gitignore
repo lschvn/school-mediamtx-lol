@@ -22,3 +22,6 @@ infra-kapsule/plan-*.txt
 infra-kapsule/*.log
 dist/
 *.bun-build
+
+# Plan copies shown for approval before a Scaleway change
+PLAN-A-VALIDER.txt

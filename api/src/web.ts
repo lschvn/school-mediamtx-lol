@@ -9,7 +9,21 @@ export const invadeCss = readFileSync(new URL('./invade.css', import.meta.url), 
 // Content hash in the link, so browsers fetch the new file after each change despite the cache header.
 const cssVersion = createHash('sha256').update(invadeCss).digest('hex').slice(0, 10);
 
-export function webPage() {
+const escAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+// Grafana dashboard embedded in kiosk mode (read-only for visitors), plus a link to open it whole.
+function supervision(grafana: string) {
+  if (!grafana) return '';
+  const dash = `${grafana}/d/lol-watch/lol-watch?orgId=1&refresh=10s&from=now-30m&to=now`;
+  return `
+<section class="panel" id="supervision">
+  <div class="panel-head spread"><h2>Supervision</h2><a class="btn sm" href="${escAttr(dash)}" target="_blank" rel="noopener">Ouvrir Grafana</a></div>
+  <p class="quiet" style="margin:0 0 12px">Grafana : PC de stream, sessions, débit vidéo du relais, CPU et mémoire du serveur et des conteneurs.</p>
+  <iframe class="grafana" src="${escAttr(dash + '&kiosk')}" title="Tableau de bord Grafana" loading="lazy"></iframe>
+</section>`;
+}
+
+export function webPage(grafana = '') {
   return `<!doctype html>
 <html lang="fr" data-theme="dark"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -34,6 +48,8 @@ export function webPage() {
 .share dl{margin-top:8px}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;margin:12px 0 0}dt{font-size:var(--fs-small);color:var(--text-3)}dd{margin:0;min-width:0}dd code{word-break:break-all}
 .page-wrap{padding:32px 0 48px}
+.grafana{display:block;width:100%;height:1250px;border:0;border-radius:var(--r-md);background:var(--ink-0);box-shadow:var(--inset-shadow)}
+@media (max-width:720px){.grafana{height:1900px}}
 </style></head><body class="ground-page">
 <div class="container page-wrap stack gap-16">
 <div class="page-head" style="padding:0">
@@ -55,6 +71,7 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;margin:12p
   <div id="session"><p class="quiet">Choisis un ami en partie et clique sur « Regarder ».</p></div>
 </section>
 </div>
+${supervision(grafana)}
 </div>
 <script>
 const $ = (s) => document.querySelector(s);
@@ -159,7 +176,8 @@ async function loadSession() {
       </details>
       <div class="panel-foot"><button class="btn danger" id="stop">Arrêter la diffusion</button></div>\` : ''}\`);
   if (!changed) return;
-  if ($('.share') && localStorage.getItem('share') === '1') $('.share').open = true;
+  const shareOpen = localStorage.getItem('share') ?? (matchMedia('(min-width: 900px)').matches ? '1' : '0');
+  if ($('.share') && shareOpen === '1') $('.share').open = true;
   $('.share')?.addEventListener('toggle', (e) => localStorage.setItem('share', e.target.open ? '1' : '0'));
   $('#stop')?.addEventListener('click', async () => { stopPlayer(); await api('/api/sessions/' + s.id, { method: 'DELETE' }); loadSession(); loadFriends(); });
 }

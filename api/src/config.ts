@@ -27,6 +27,8 @@ export const config = {
   dataDir: process.env.DATA_DIR ?? './data',
   // How long a live-game lookup is reused before asking Riot again.
   liveCacheMs: Number(process.env.LIVE_CACHE_MS ?? 30_000),
+  // Public Grafana address (cloud VM): the web app embeds its dashboard. Empty: no « Supervision » panel.
+  grafanaPublicUrl: trimSlash(process.env.GRAFANA_PUBLIC_URL ?? ''),
 };
 
 export type Config = typeof config;

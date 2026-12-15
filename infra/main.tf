@@ -1,7 +1,8 @@
 locals {
   name = "lolwatch-${var.team_id}"
-  # Public ports: web app (80, and 3000 for the agent/app), MediaMTX WebRTC (HTTP), WebRTC media (TCP + UDP)
-  public_tcp_ports = [80, 3000, 8889, 8189]
+  # Public ports: web app (80, and 3000 for the agent/app), MediaMTX WebRTC (HTTP), WebRTC media (TCP + UDP),
+  # Grafana (3001, read-only for visitors, embedded in the web app)
+  public_tcp_ports = [80, 3000, 3001, 8889, 8189]
   public_udp_ports = [8189]
 }
 

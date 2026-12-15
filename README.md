@@ -224,7 +224,10 @@ kubectl apply -f k8s/secret.yaml && kubectl rollout restart deployment/api
 ```bash
 helm repo add pc https://prometheus-community.github.io/helm-charts && helm repo update
 
-# Prometheus + Grafana
+# Prometheus + Grafana. Grafana est public sur http://IP_DU_NŒUD:30300 : son mot de passe admin est
+# tiré au hasard ici (jamais le mot de passe par défaut du chart) et affiché par ./scripts/monitor.sh
+kubectl create namespace obs
+kubectl -n obs create secret generic grafana-admin --from-literal=admin-user=admin   --from-literal=admin-password="$(openssl rand -hex 12)"
 helm upgrade --install mon pc/kube-prometheus-stack -n obs --create-namespace \
   --version 96.2.1 -f k8s/prometheus-values.yaml --wait
 

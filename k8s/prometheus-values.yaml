@@ -6,6 +6,15 @@ grafana:
   grafana.ini:
     users:
       default_theme: dark
+  # Public on http://IP_DU_NŒUD:30300, next to the app (30080). The admin password is never the
+  # chart's default: it comes from the grafana-admin Secret created before the install (README 3.5).
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  service:
+    type: NodePort
+    nodePort: 30300
   sidecar:
     dashboards:
       # Import every ConfigMap labelled grafana_dashboard=1 (k8s/dashboard.yaml).

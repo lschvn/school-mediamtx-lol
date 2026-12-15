@@ -7,7 +7,7 @@ export KUBECONFIG=${KUBECONFIG:-$ROOT/kubeconfig}
 
 IP=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="ExternalIP")].address}')
 API_URL="http://$IP:30080"
-PASS=$(kubectl -n obs get secret mon-grafana -o jsonpath='{.data.admin-password}' | base64 -d)
+PASS=$(kubectl -n obs get secret grafana-admin -o jsonpath='{.data.admin-password}' | base64 -d)
 
 kubectl -n obs port-forward svc/mon-grafana 3000:80 >/dev/null 2>&1 &
 PF1=$!
@@ -20,7 +20,7 @@ open "http://localhost:3000/d/lol-watch/lol-watch" 2>/dev/null || true
 while true; do
   clear
   echo "App web / API : $API_URL"
-  echo "Grafana       : http://localhost:3000/d/lol-watch/lol-watch   (admin / $PASS)"
+  echo "Grafana       : http://$IP:30300/d/lol-watch/lol-watch   (admin / $PASS)"
   echo "Prometheus    : http://localhost:9090"
   echo
   echo "== PC de stream connectés =="
