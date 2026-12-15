@@ -8,6 +8,7 @@
 import { hostname } from 'node:os';
 import { loadConfig, pauseBeforeExit, savedFile } from './config.ts';
 import { setupObs } from './obs-setup.ts';
+import { enableReplayApi, focusPlayer } from './camera.ts';
 import { defaultLolDir, gameRunning, launchSpectator, quitSpectator, spectatorDialogOpen, waitForGame } from './lcu.ts';
 import { Obs, prepareScene, startWhip, stopStream } from './obs.ts';
 
@@ -55,7 +56,8 @@ if (missing.length) {
 
 type Command =
   | { type: 'watch'; sessionId: string; riotId?: string; gameId: number; platformId: string; encryptionKey: string; observerHost: string; whipUrl: string }
-  | { type: 'stop'; sessionId: string };
+  | { type: 'stop'; sessionId: string }
+  | { type: 'camera'; sessionId: string; riotId: string };
 
 const obs = new Obs(cfg.obsUrl, cfg.obsPassword);
 const log = (...a: unknown[]) => console.log(new Date().toLocaleTimeString(), ...a);
@@ -92,6 +94,8 @@ async function watch(cmd: Extract<Command, { type: 'watch' }>) {
   try {
     await prepareScene(obs, cfg.video);
     await quitSpectator(cfg.lolDir); // a previous game still open would block the launch
+    // Lets viewers move the camera (Replay API), read by the game when it starts.
+    if (await enableReplayApi(cfg.lolDir).catch(() => false)) log('Replay API enabled in game.cfg (camera control)');
     await launchSpectator(cfg.lolDir, cmd);
     // Riot delays spectating a friend: the game window opens 2 to 3 minutes after the launch.
     log('spectator launched, waiting for the game window (Riot delays spectating by a few minutes)…');
@@ -103,6 +107,7 @@ async function watch(cmd: Extract<Command, { type: 'watch' }>) {
     log('OBS is streaming');
     await report(cmd.sessionId, 'streaming');
     void watchGameExit(cmd.sessionId, abort.signal);
+    if (cmd.riotId) void followWatched(cmd.sessionId, cmd.riotId, abort.signal);
   } catch (e) {
     if (abort.signal.aborted) return;
     log('watch failed:', (e as Error).message);
@@ -132,6 +137,31 @@ async function watchGameExit(sessionId: string, signal: AbortSignal) {
     if (refused) await quitSpectator(cfg.lolDir);
     await report(sessionId, 'error', refused ? REFUSED : 'Le spectateur s’est fermé (partie terminée ou données de replay indisponibles)');
     return;
+  }
+}
+
+// The spectator starts on Riot's directed camera, which wanders: lock it on the watched player as soon
+// as the game accepts it (the loading screen can last a while).
+async function followWatched(sessionId: string, riotId: string, signal: AbortSignal) {
+  for (let i = 0; i < 40 && !signal.aborted && current?.sessionId === sessionId; i++) {
+    try {
+      log(`camera follows ${await focusPlayer(riotId)}`);
+      return;
+    } catch {
+      await sleep(5000);
+    }
+  }
+}
+
+async function camera(cmd: Extract<Command, { type: 'camera' }>) {
+  if (current?.sessionId !== cmd.sessionId) return;
+  try {
+    const who = await focusPlayer(cmd.riotId);
+    log(`camera follows ${who}`);
+    await api('POST', `/api/agent/${agentId}/events`, { sessionId: cmd.sessionId, status: 'camera', riotId: cmd.riotId, ok: true, message: who });
+  } catch (e) {
+    log('camera:', (e as Error).message);
+    await api('POST', `/api/agent/${agentId}/events`, { sessionId: cmd.sessionId, status: 'camera', riotId: cmd.riotId, ok: false, message: (e as Error).message }).catch(() => {});
   }
 }
 
@@ -170,6 +200,7 @@ async function main() {
       for (const c of commands) {
         // Watch runs in the background so a "stop" can arrive while the game loads.
         if (c.type === 'watch') void watch(c);
+        else if (c.type === 'camera') void camera(c);
         else await stop(c);
       }
     } catch (e) {

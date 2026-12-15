@@ -8,7 +8,7 @@ import { pathReady, streamUrls } from './mediamtx.ts';
 import { parseRiotId, RiotError, type LiveGame, type RiotClient } from './riot.ts';
 import type { Relays } from './relays.ts';
 import { isActive, type DataStore, type Relay, type Session, type SessionStatus } from './store.ts';
-import { invadeCss, watchPage, webPage } from './web.ts';
+import { invadeCss, manifest, pwaIcons, serviceWorker, watchPage, webPage } from './web.ts';
 
 export type Deps = {
   riot: RiotClient;
@@ -243,6 +243,28 @@ export function createApp(deps: Deps) {
     return undefined;
   });
 
+  // The ten players of the watched game, for the « follow this player » buttons.
+  route('GET', '/api/sessions/:id/players', async ({ params }) => {
+    const s = await store.session(params[0]);
+    if (!s) throw new HttpError(404, 'Session introuvable');
+    const game = isActive(s) ? await riot.liveGame(s.puuid).catch(() => null) : null;
+    const players = game && game.gameId === s.gameId ? game.participants.map(({ riotId, championId, teamId }) => ({ riotId, championId, teamId })) : [];
+    return { players };
+  });
+
+  // A viewer picks the player the camera follows. The agent answers through its events (status camera).
+  route('POST', '/api/sessions/:id/camera', async ({ req, params }) => {
+    const s = await store.session(params[0]);
+    if (!s) throw new HttpError(404, 'Session introuvable');
+    const { riotId } = await readJson<{ riotId?: string }>(req);
+    if (!riotId || typeof riotId !== 'string' || riotId.length > 64) throw new HttpError(400, 'Riot ID attendu');
+    if (s.status !== 'streaming' || !s.agentId) throw new HttpError(409, 'La caméra se pilote seulement pendant la diffusion');
+    s.camera = { riotId, state: 'pending', message: null, at: Date.now() };
+    await store.putSession(s);
+    await agents.send(s.agentId, { type: 'camera', sessionId: s.id, riotId });
+    return { status: 202, body: { camera: s.camera } };
+  });
+
   route('DELETE', '/api/sessions/:id', async ({ params }) => {
     const s = await store.session(params[0]);
     if (!s) throw new HttpError(404, 'Session introuvable');
@@ -284,14 +306,21 @@ export function createApp(deps: Deps) {
     const agent = await agents.get(params[0]);
     if (!agent) throw new HttpError(404, 'Unknown agent, register again');
     await agents.touch(agent.id);
-    const ev = await readJson<{ sessionId?: string; status?: string; error?: string }>(req);
+    const ev = await readJson<{ sessionId?: string; status?: string; error?: string; riotId?: string; message?: string; ok?: boolean }>(req);
     const s = ev.sessionId ? await store.session(ev.sessionId) : null;
     if (!s || s.agentId !== agent.id) throw new HttpError(404, 'Session not assigned to this agent');
     if (!isActive(s)) return { status: 204 };
+    if (ev.status === 'camera') {
+      if (s.camera && s.camera.riotId === ev.riotId) {
+        s.camera = { ...s.camera, state: ev.ok ? 'ok' : 'error', message: String(ev.message ?? '').slice(0, 300) || null, at: Date.now() };
+        await store.putSession(s);
+      }
+      return { status: 204 };
+    }
     if (ev.status === 'streaming') await update(s, 'streaming');
     else if (ev.status === 'error') await update(s, 'error', String(ev.error ?? 'Agent error').slice(0, 300));
     else if (ev.status === 'ended') await update(s, 'ended', ev.error ?? null);
-    else throw new HttpError(400, 'status must be streaming, error or ended');
+    else throw new HttpError(400, 'status must be streaming, error, ended or camera');
     return { status: 204 };
   });
 
@@ -355,6 +384,23 @@ export function createApp(deps: Deps) {
   route('GET', '/watch/:id', async ({ params, res }) => {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
     res.end(watchPage(decodeURIComponent(params[0])));
+    return undefined;
+  });
+  route('GET', '/manifest.webmanifest', async ({ res }) => {
+    res.writeHead(200, { 'content-type': 'application/manifest+json; charset=utf-8', 'cache-control': 'public, max-age=3600' });
+    res.end(manifest);
+    return undefined;
+  });
+  route('GET', '/sw.js', async ({ res }) => {
+    res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' });
+    res.end(serviceWorker);
+    return undefined;
+  });
+  route('GET', '/icon-:size.png', async ({ params, res }) => {
+    const png = pwaIcons[params[0]];
+    if (!png) throw new HttpError(404, 'Introuvable');
+    res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' });
+    res.end(png);
     return undefined;
   });
   route('GET', '/invade.css', async ({ res }) => {

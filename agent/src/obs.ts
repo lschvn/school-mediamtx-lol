@@ -78,6 +78,30 @@ export type VideoProfile = { width: number; height: number; fps: number; kbps: n
 
 export const SCENE = 'LoL Watch';
 const SOURCE = 'LoL Watch - jeu';
+const AUDIO = 'LoL Watch - son du jeu';
+const GAME_WINDOW = 'League of Legends (TM) Client:RiotWindowClass:League of Legends.exe';
+// OBS's global audio sources (desktop sound, microphone): muted so only the game is heard.
+const GLOBAL_AUDIO = ['wasapi_output_capture', 'wasapi_input_capture', 'coreaudio_output_capture', 'coreaudio_input_capture', 'pulse_output_capture', 'pulse_input_capture'];
+
+// Game sound only: an application audio source on the game process, every other audio source muted.
+export async function prepareAudio(obs: Obs) {
+  const { inputs } = await obs.call<{ inputs: { inputName: string; inputKind: string }[] }>('GetInputList');
+  if (!inputs.some((i) => i.inputName === AUDIO)) {
+    const win = process.platform === 'win32';
+    await obs.call('CreateInput', {
+      sceneName: SCENE,
+      inputName: AUDIO,
+      // Windows: Application Audio Capture, matched on the executable (priority 2). macOS: ScreenCaptureKit audio of the app.
+      inputKind: win ? 'wasapi_process_output_capture' : 'sck_audio_capture',
+      inputSettings: win ? { window: GAME_WINDOW, priority: 2 } : { type: 1, application: 'com.riotgames.LeagueofLegends.GameClient' },
+    });
+  }
+  await obs.call('SetInputMute', { inputName: AUDIO, inputMuted: false });
+  for (const i of inputs) {
+    if (i.inputName !== AUDIO && GLOBAL_AUDIO.includes(i.inputKind)) await obs.call('SetInputMute', { inputName: i.inputName, inputMuted: true });
+  }
+  // The game capture's own audio option stays off: the sound would be doubled.
+}
 
 // Creates (once) a scene that captures only the game window, and fixes resolution, frame rate and bitrate.
 export async function prepareScene(obs: Obs, video: VideoProfile) {
@@ -92,12 +116,13 @@ export async function prepareScene(obs: Obs, video: VideoProfile) {
       inputName: SOURCE,
       inputKind: win ? 'game_capture' : 'screen_capture',
       inputSettings: win
-        ? { capture_mode: 'window', window: 'League of Legends (TM) Client:RiotWindowClass:League of Legends.exe', capture_cursor: false }
+        ? { capture_mode: 'window', window: GAME_WINDOW, capture_cursor: false }
         : // macOS ScreenCaptureKit source: type 2 = application capture (1 = window, which needs a window number).
           { type: 2, application: 'com.riotgames.LeagueofLegends.GameClient', show_cursor: false },
     });
   }
   await obs.call('SetCurrentProgramScene', { sceneName: SCENE });
+  await prepareAudio(obs);
 
   // Output resolution can't change while streaming.
   const { outputActive } = await obs.call<{ outputActive: boolean }>('GetStreamStatus');

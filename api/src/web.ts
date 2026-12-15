@@ -9,6 +9,92 @@ export const invadeCss = readFileSync(new URL('./invade.css', import.meta.url), 
 // Content hash in the link, so browsers fetch the new file after each change despite the cache header.
 const cssVersion = createHash('sha256').update(invadeCss).digest('hex').slice(0, 10);
 
+// PWA: installable app (home screen icon, no browser bars once installed). Android needs HTTPS to install;
+// on plain HTTP the « Plein écran » button of the player still hides the browser bars.
+export const pwaIcons: Record<string, Buffer> = Object.fromEntries(
+  [180, 192, 512].map((n) => [String(n), readFileSync(new URL(`./pwa/icon-${n}.png`, import.meta.url))]),
+);
+export const manifest = JSON.stringify({
+  name: 'LoL Watch',
+  short_name: 'LoL Watch',
+  description: 'Regarder la partie d’un ami sur son téléphone',
+  lang: 'fr',
+  start_url: '/',
+  scope: '/',
+  display: 'standalone',
+  orientation: 'any',
+  background_color: '#0c0b12',
+  theme_color: '#0c0b12',
+  icons: [
+    { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+    { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+  ],
+});
+// Network only: the service worker exists so browsers offer to install the app (live video can't be cached).
+export const serviceWorker = `self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', () => {});
+`;
+const pwaHead = `<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0c0b12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LoL Watch">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" type="image/png" href="/icon-192.png">`;
+const swRegister = "if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('/sw.js').catch(() => {});";
+
+// Camera picker shared by the web app and the player page.
+const cameraCss = '.cam{margin-top:12px}.cam h4{margin:0 0 8px;font-size:var(--fs-small);font-weight:600;color:var(--text-2)}\n.cam .teams{display:grid;grid-template-columns:1fr 1fr;gap:8px}\n.cam .team{display:flex;flex-direction:column;gap:6px}\n.cam button{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 8px 4px 4px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--surface-1, rgba(196,188,255,.055));color:var(--text-1);font:inherit;font-size:var(--fs-small);text-align:left;cursor:pointer;min-width:0}\n.cam button:hover{background:var(--surface-2, rgba(196,188,255,.1))}\n.cam button.on{border-color:var(--brand, #3cc98a);background:rgba(60,201,138,.12)}\n.cam button img{width:34px;height:34px;border-radius:6px;flex:none;background:var(--ink-0)}\n.cam button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.cam button small{display:block;color:var(--text-3);font-size:11px}\n.cam .team.red button img{outline:2px solid rgba(240,106,130,.55)}.cam .team.blue button img{outline:2px solid rgba(110,160,255,.55)}\n.cam .camMsg{min-height:16px;margin-top:6px;font-size:var(--fs-small);color:var(--text-3)}.cam .camMsg.err{color:var(--loss)}';
+const cameraJs = String.raw`
+// « Follow this player »: champion icons from Riot's Data Dragon, the choice goes to the agent.
+let champs = null, camFor = null, camPlayers = [];
+async function champMap() {
+  if (champs) return champs;
+  try {
+    const v = (await (await fetch('https://ddragon.leagueoflegends.com/api/versions.json')).json())[0];
+    const data = (await (await fetch('https://ddragon.leagueoflegends.com/cdn/' + v + '/data/fr_FR/champion.json')).json()).data;
+    champs = {};
+    for (const c of Object.values(data)) champs[c.key] = { name: c.name, img: 'https://ddragon.leagueoflegends.com/cdn/' + v + '/img/champion/' + c.image.full };
+  } catch { champs = {}; }
+  return champs;
+}
+function camEsc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
+async function renderCamera(box, s) {
+  if (!box) return;
+  if (s.status !== 'streaming') { box.innerHTML = ''; camFor = null; return; }
+  if (camFor !== s.id) {
+    camFor = s.id;
+    camPlayers = (await fetch('/api/sessions/' + encodeURIComponent(s.id) + '/players').then((r) => r.json()).catch(() => ({ players: [] }))).players || [];
+    if (!camPlayers.length) camFor = null;
+  }
+  if (!camPlayers.length) { box.innerHTML = ''; return; }
+  const map = await champMap();
+  const cur = s.camera || null;
+  const card = (p) => {
+    const c = map[String(p.championId)] || { name: 'Champion', img: '' };
+    const on = cur && cur.riotId === p.riotId && cur.state !== 'error';
+    return '<button data-cam="' + camEsc(p.riotId) + '" class="' + (on ? 'on' : '') + '">' + (c.img ? '<img src="' + c.img + '" alt="" loading="lazy">' : '') +
+      '<span>' + camEsc(c.name) + '<small>' + camEsc(p.riotId.split('#')[0]) + '</small></span></button>';
+  };
+  const team = (id, cls) => '<div class="team ' + cls + '">' + camPlayers.filter((p) => p.teamId === id).map(card).join('') + '</div>';
+  let msg = '', err = false;
+  if (cur && cur.state === 'pending') msg = 'Caméra : on se place sur ' + cur.riotId.split('#')[0] + '…';
+  else if (cur && cur.state === 'ok') msg = 'Caméra sur ' + (cur.message || cur.riotId);
+  else if (cur && cur.state === 'error') { msg = cur.message || 'La caméra n’a pas pu changer'; err = true; }
+  const html = '<h4>Suivre un joueur</h4><div class="teams">' + team(100, 'blue') + team(200, 'red') + '</div><p class="camMsg' + (err ? ' err' : '') + '">' + camEsc(msg) + '</p>';
+  if (box.dataset.html !== html) {
+    box.innerHTML = html; box.dataset.html = html;
+    box.querySelectorAll('[data-cam]').forEach((b) => b.addEventListener('click', async () => {
+      const m = box.querySelector('.camMsg'); m.className = 'camMsg'; m.textContent = 'Caméra : on se place sur ' + b.dataset.cam.split('#')[0] + '…';
+      const r = await fetch('/api/sessions/' + encodeURIComponent(s.id) + '/camera', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ riotId: b.dataset.cam }) });
+      if (!r.ok) { const e = await r.json().catch(() => ({})); m.className = 'camMsg err'; m.textContent = e.error || 'Erreur'; }
+    }));
+  }
+}
+`;
+
 const escAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 // Grafana dashboard embedded in kiosk mode (read-only for visitors), plus a link to open it whole.
@@ -27,9 +113,10 @@ function supervision(grafana: string) {
 export function webPage(grafana = '') {
   return `<!doctype html>
 <html lang="fr" data-theme="dark"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>LoL Watch</title>
 <link rel="stylesheet" href="/invade.css?v=${cssVersion}">
+${pwaHead}
 <style>
 /* This page's layout on top of the Invade system (invade.css). Offline friends get a neutral dot. */
 .dot:not(.live){background:var(--text-4)}
@@ -41,6 +128,7 @@ export function webPage(grafana = '') {
 .shead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.shead h3{min-width:0;overflow-wrap:anywhere}
 .shead .badge{max-width:100%;white-space:normal;height:auto;min-height:22px;line-height:1.3}
 .page-head{flex-wrap:wrap;row-gap:8px}.page-head .page-context{white-space:normal}
+${cameraCss}
 .player{position:relative;aspect-ratio:16/9;overflow:hidden;background:var(--ink-0);border-radius:var(--r-md);box-shadow:var(--inset-shadow)}
 .player video{display:block;width:100%;height:100%;object-fit:contain;background:var(--ink-0)}
 .player .wait{position:absolute;inset:0;display:grid;place-items:center;margin:0;max-width:none;padding:16px;text-align:center;font-size:var(--fs-small);color:var(--text-3);background:var(--ink-0)}
@@ -96,6 +184,8 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;margin:12p
 ${supervision(grafana)}
 </div>
 <script>
+${swRegister}
+${cameraJs}
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const api = async (path, opts = {}) => {
@@ -183,6 +273,7 @@ async function loadSession() {
     $('#session').innerHTML = \`
       <div class="shead" id="shead"></div>
       <div class="player" id="playerBox"><video id="video" playsinline autoplay muted controls></video><p class="wait" id="wait"></p></div>
+      <div class="cam" id="cam"></div>
       <div id="sinfo"></div>\`;
   }
   const playing = live && $('#video').srcObject;
@@ -193,6 +284,7 @@ async function loadSession() {
   $('#wait').hidden = !!playing;
   $('#wait').textContent = hints[s.status] ?? '';
   if (live) startPlayer(s.urls.whep, s.id); else stopPlayer();
+  renderCamera($('#cam'), s);
   const changed = set('#sinfo', \`
     \${s.error ? '<p class="err">' + esc(s.error) + '</p>' : ''}
     \${active ? \`
@@ -246,6 +338,7 @@ export function watchPage(sessionId: string) {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>LoL Watch · Lecteur</title>
 <link rel="stylesheet" href="/invade.css?v=${cssVersion}">
+${pwaHead}
 <style>
 body{min-height:100vh}
 .wrap{max-width:960px;margin:0 auto;padding:20px 16px 32px}
@@ -261,18 +354,26 @@ body{min-height:100vh}
 .spin{width:22px;height:22px;margin:0 auto 4px;border-radius:50%;border:2px solid var(--text-4);border-top-color:var(--brand, #3cc98a);animation:s 1s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
 .foot{margin-top:12px;font-size:var(--fs-small);color:var(--text-3)}
+.fs{position:absolute;right:10px;bottom:10px;z-index:2;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:0;background:rgba(8,7,13,.72);color:#f3f1fb;font:inherit;font-size:var(--fs-small);font-weight:600;cursor:pointer;backdrop-filter:blur(6px)}
+.player:fullscreen{border-radius:0;aspect-ratio:auto;width:100vw;height:100vh}.player:fullscreen .fs{bottom:16px;right:16px}
+@media (display-mode: standalone){.wrap{padding-top:max(20px, env(safe-area-inset-top))}}
 .foot a{color:var(--text-2)}
+${cameraCss}
 [hidden]{display:none!important}
 </style></head><body class="ground-page">
 <div class="wrap">
   <div class="head"><h1 id="who">LoL Watch</h1><span id="badge" class="badge lg warn"><i></i>Chargement…</span></div>
   <div class="player">
     <video id="video" playsinline autoplay muted controls></video>
+    <button class="fs" id="fs" type="button" hidden>⛶ Plein écran</button>
     <div class="msg" id="msg"><div class="spin" id="spin"></div><strong id="title">Chargement…</strong><span id="text"></span></div>
   </div>
+  <div class="cam" id="cam"></div>
   <p class="foot">La vidéo démarre en muet : touche le haut-parleur pour le son. <a href="/">Retour à LoL Watch</a></p>
 </div>
 <script>
+${swRegister}
+${cameraJs}
 const id = ${id};
 const $ = (s) => document.querySelector(s);
 let pc = null, retry = null, done = false;
@@ -295,6 +396,7 @@ async function play(whep) {
     const v = $('#video');
     if (v.srcObject !== e.streams[0]) { v.srcObject = e.streams[0]; v.play().catch(() => {}); }
     $('#msg').hidden = true;
+    $('#fs').hidden = false;
     $('#badge').className = 'badge lg brand'; $('#badge').innerHTML = '<i></i>En direct';
   };
   peer.onconnectionstatechange = () => {
@@ -333,8 +435,23 @@ async function tick() {
   if (s.status === 'ended') { done = true; stopPlayer(); return show('Diffusion terminée', s.error || 'La partie est finie ou la diffusion a été arrêtée.', '', 'Terminée', false); }
   if (s.status === 'error') { done = true; stopPlayer(); return show('La diffusion a échoué', s.error || 'Erreur inconnue.', 'loss', 'Erreur', false); }
   if (!s.publishing) { stopPlayer(); return show('Le PC démarre la diffusion', 'La vidéo arrive dans quelques secondes…', 'warn', 'Démarrage', true); }
+  renderCamera($('#cam'), s);
   if (!pc) { show('Connexion au flux…', '', 'warn', 'Connexion', true); play(s.urls.whep); }
 }
+// Full screen hides every browser bar, in landscape on phones. iOS Safari only lets the video itself go full screen.
+async function fullscreen() {
+  const box = document.querySelector('.player'), v = $('#video');
+  v.muted = false;
+  try {
+    if (box.requestFullscreen) { await box.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape').catch(() => {}); }
+    else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+  } catch { if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); }
+}
+const toggleFullscreen = () => (document.fullscreenElement ? document.exitFullscreen() : fullscreen());
+$('#fs').addEventListener('click', toggleFullscreen);
+$('#video').addEventListener('dblclick', toggleFullscreen);
+document.addEventListener('fullscreenchange', () => { $('#fs').textContent = document.fullscreenElement ? '✕ Quitter le plein écran' : '⛶ Plein écran'; });
+
 async function loop() { await tick(); if (!done) retry = setTimeout(loop, 3000); }
 loop();
 </script>

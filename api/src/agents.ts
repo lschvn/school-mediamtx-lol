@@ -16,7 +16,9 @@ export type WatchCommand = {
   whipUrl: string;
 };
 export type StopCommand = { type: 'stop'; sessionId: string };
-export type Command = WatchCommand | StopCommand;
+// Point the spectator camera at a player of the game (Riot ID).
+export type CameraCommand = { type: 'camera'; sessionId: string; riotId: string };
+export type Command = WatchCommand | StopCommand | CameraCommand;
 
 export type Agent = {
   id: string;

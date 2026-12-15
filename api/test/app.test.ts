@@ -104,6 +104,16 @@ test('live lookups are cached', async () => {
   assert.equal(riotCalls.filter((u) => u.includes('active-games')).length, before);
 });
 
+test('installable app: manifest, icons, service worker, metrics', async () => {
+  const m = await fetch(`${base}/manifest.webmanifest`);
+  assert.equal((await m.json()).display, 'standalone');
+  const icon = await fetch(`${base}/icon-192.png`);
+  assert.equal(icon.headers.get('content-type'), 'image/png');
+  assert.equal((await fetch(`${base}/icon-7.png`)).status, 404);
+  assert.match(await (await fetch(`${base}/sw.js`)).text(), /addEventListener/);
+  assert.match(await (await fetch(`${base}/metrics`)).text(), /^lol_agents\{state="online"\} \d+$/m);
+});
+
 test('agent endpoints need the token', async () => {
   assert.equal((await call('POST', '/api/agent/register', { name: 'PC' })).status, 401);
 });
@@ -139,6 +149,22 @@ test('full watch flow: session -> agent gets key + WHIP -> streaming -> stop', a
   const qr = await fetch(`${base}/api/sessions/${s.body.id}/qr.svg`);
   assert.equal(qr.headers.get('content-type'), 'image/svg+xml');
   assert.match(await qr.text(), /<svg/);
+
+  // The QR code's page, and the camera: the viewer picks a player, the agent gets the order and answers.
+  const page = await fetch(`${base}/watch/${s.body.id}`);
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /Le spectateur se lance/);
+  const players = await call('GET', `/api/sessions/${s.body.id}/players`);
+  assert.ok(Array.isArray(players.body.players));
+  assert.equal((await call('POST', `/api/sessions/${s.body.id}/camera`, {})).status, 400);
+  const cam = await call('POST', `/api/sessions/${s.body.id}/camera`, { riotId: 'Faker#KR1' });
+  assert.equal(cam.status, 202);
+  const camCmd = await call('GET', `/api/agent/${agentId}/commands`, undefined, agentHeaders);
+  assert.deepEqual(camCmd.body.commands, [{ type: 'camera', sessionId: s.body.id, riotId: 'Faker#KR1' }]);
+  await call('POST', `/api/agent/${agentId}/events`, { sessionId: s.body.id, status: 'camera', riotId: 'Faker#KR1', ok: true, message: 'Ahri (Faker#KR1)' }, agentHeaders);
+  const followed = await call('GET', `/api/sessions/${s.body.id}`);
+  assert.equal(followed.body.camera.state, 'ok');
+  assert.equal(followed.body.camera.message, 'Ahri (Faker#KR1)');
 
   const stopped = await call('DELETE', `/api/sessions/${s.body.id}`);
   assert.equal(stopped.body.status, 'ended');

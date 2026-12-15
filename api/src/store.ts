@@ -34,6 +34,8 @@ export type Session = {
   error: string | null;
   // The relay chosen when the session was created: OBS and phones keep using it for the whole session.
   relay: Relay;
+  // Last camera request from a viewer (« follow this player »), and what the agent answered.
+  camera?: { riotId: string; state: 'pending' | 'ok' | 'error'; message: string | null; at: number };
   createdAt: number;
   updatedAt: number;
 };
