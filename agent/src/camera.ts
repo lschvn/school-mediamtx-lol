@@ -136,7 +136,12 @@ $old = New-Object LW+POINT; [LW]::GetCursorPos([ref]$old) | Out-Null
 [LW]::SetCursorPos($p.X, $p.Y) | Out-Null; Start-Sleep -Milliseconds 80
 foreach ($i in 1..2) { [LW]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 30; [LW]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 70 }
 Start-Sleep -Milliseconds 100
-[LW]::SetCursorPos($old.X, $old.Y) | Out-Null
+# A mouse left on a screen edge scrolls the map away from the player: park it in the middle of the game instead.
+$tl = New-Object LW+POINT; [LW]::ClientToScreen($h, [ref]$tl) | Out-Null
+$m = 12
+if ($old.X -le $tl.X + $m -or $old.Y -le $tl.Y + $m -or $old.X -ge $tl.X + $w - $m -or $old.Y -ge $tl.Y + $ht - $m) {
+  [LW]::SetCursorPos($tl.X + [int]($w / 2), $tl.Y + [int]($ht / 2)) | Out-Null
+} else { [LW]::SetCursorPos($old.X, $old.Y) | Out-Null }
 Write-Output 'ok'
 `;
 

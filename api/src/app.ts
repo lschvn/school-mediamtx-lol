@@ -247,20 +247,38 @@ export function createApp(deps: Deps) {
   // Champion names and icons (Riot's Data Dragon), loaded once by the server: the page no longer depends on the
   // viewer's browser reaching Riot. A failure is retried on the next request.
   const httpFetch = deps.fetch ?? fetch;
-  let champions: Promise<Record<string, { name: string; icon: string }>> | null = null;
+  let champions: Promise<Record<string, { name: string; icon: string; source: string }>> | null = null;
+  const championIcons = new Map<string, Buffer>();
   const championMap = () => {
     champions ??= (async () => {
       const dd = 'https://ddragon.leagueoflegends.com';
       const [v] = (await (await httpFetch(`${dd}/api/versions.json`, { signal: AbortSignal.timeout(5000) })).json()) as string[];
       const res = await httpFetch(`${dd}/cdn/${v}/data/fr_FR/champion.json`, { signal: AbortSignal.timeout(5000) });
       const data = ((await res.json()) as { data: Record<string, { key: string; name: string; image: { full: string } }> }).data;
-      return Object.fromEntries(Object.values(data).map((c) => [c.key, { name: c.name, icon: `${dd}/cdn/${v}/img/champion/${c.image.full}` }]));
+      return Object.fromEntries(Object.values(data).map((c) => [c.key, { name: c.name, icon: `/champion/${c.image.full}`, source: `${dd}/cdn/${v}/img/champion/${c.image.full}` }]));
     })().catch(() => {
       champions = null;
       return {};
     });
     return champions;
   };
+
+  // Icons relayed by the API (cached): some networks and browsers block Riot's image server.
+  route('GET', '/champion/:file', async ({ params, res }) => {
+    const file = params[0];
+    let png = championIcons.get(file);
+    if (!png) {
+      const c = Object.values(await championMap()).find((x) => x.source.endsWith(`/${file}`));
+      if (!c) throw new HttpError(404, 'Introuvable');
+      const r = await httpFetch(c.source, { signal: AbortSignal.timeout(5000) });
+      if (!r.ok) throw new HttpError(502, 'Icône indisponible');
+      png = Buffer.from(await r.arrayBuffer());
+      championIcons.set(file, png);
+    }
+    res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=604800' });
+    res.end(png);
+    return undefined;
+  });
 
   route('GET', '/api/sessions/:id/players', async ({ params }) => {
     const s = await store.session(params[0]);
