@@ -4,6 +4,7 @@
 // ([Replay] EnableDirectedCamera) takes the camera back from any selection: both are read when the game starts.
 
 import { readFile, writeFile } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
 import { request } from 'node:https';
 import { join } from 'node:path';
 
@@ -90,22 +91,79 @@ export function findPlayer(players: GamePlayer[], riotId: string) {
   return players.find((p) => p.riotId.toLowerCase() === want) ?? players.find((p) => p.gameName.toLowerCase() === name);
 }
 
-// Points the camera at a player. The Replay API names the selected unit differently across game
-// versions, so each candidate is tried and kept only if the game reports it back as selected.
+// Where a player's portrait sits in the spectator HUD: blue team (ORDER) on the left, red (CHAOS) on the
+// right, in the order of the game's player list (top, jungle, mid, bottom, support).
+export function portraitSlot(players: GamePlayer[], p: GamePlayer): { side: 'left' | 'right'; slot: number } | null {
+  const team = players.filter((x) => x.team === p.team);
+  const slot = team.indexOf(p);
+  if (slot < 0 || slot > 4) return null;
+  return { side: p.team === 'CHAOS' ? 'right' : 'left', slot };
+}
+
+// Double-clicks the portrait: in a live spectated game this is what locks the camera on a player (the Replay
+// API only selects). Windows only. The game window comes to the front and the mouse goes back where it was.
+const CLICK_PS = `
+param([string]$Side, [int]$Slot)
+Add-Type @"
+using System; using System.Runtime.InteropServices;
+public static class LW {
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
+  [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT p);
+  [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+}
+"@
+$h = (Get-Process 'League of Legends' -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1).MainWindowHandle
+if (-not $h) { Write-Output 'no-window'; exit 2 }
+if ([LW]::IsIconic($h)) { [LW]::ShowWindow($h, 9) | Out-Null; Start-Sleep -Milliseconds 800 }
+[LW]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [LW]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+[LW]::SetForegroundWindow($h) | Out-Null
+Start-Sleep -Milliseconds 300
+$r = New-Object LW+RECT; [LW]::GetClientRect($h, [ref]$r) | Out-Null
+$w = $r.R - $r.L; $ht = $r.B - $r.T
+$fx = if ($Side -eq 'left') { 0.027 } else { 0.973 }
+$fy = @(0.163, 0.258, 0.353, 0.448, 0.543)[$Slot]
+$p = New-Object LW+POINT; $p.X = [int]($w * $fx); $p.Y = [int]($ht * $fy)
+[LW]::ClientToScreen($h, [ref]$p) | Out-Null
+$old = New-Object LW+POINT; [LW]::GetCursorPos([ref]$old) | Out-Null
+[LW]::SetCursorPos($p.X, $p.Y) | Out-Null; Start-Sleep -Milliseconds 80
+foreach ($i in 1..2) { [LW]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 30; [LW]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 70 }
+Start-Sleep -Milliseconds 100
+[LW]::SetCursorPos($old.X, $old.Y) | Out-Null
+Write-Output 'ok'
+`;
+
+function clickPortrait(side: 'left' | 'right', slot: number): Promise<void> {
+  const script = `& { ${CLICK_PS} } -Side ${side} -Slot ${slot}`;
+  const encoded = Buffer.from(script, 'utf16le').toString('base64');
+  return new Promise((resolve, reject) =>
+    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded], { timeout: 15_000, windowsHide: true }, (err, out) => {
+      if (err) return reject(new Error('Le clic sur le portrait a échoué'));
+      if (!String(out).includes('ok')) return reject(new Error('La fenêtre de la partie est introuvable sur le PC de stream'));
+      resolve();
+    }),
+  );
+}
+
+// Points the camera at a player: select through the Replay API, then double-click the portrait (Windows) so
+// the camera stays locked on them.
 export async function focusPlayer(riotId: string): Promise<string> {
   const players = await gamePlayers();
   const p = findPlayer(players, riotId);
   if (!p) throw new Error(`${riotId} n’est pas dans cette partie`);
-  const probe = await gameRequest('GET', '/replay/render');
-  if (probe.status !== 200) {
-    throw new Error('Le contrôle de la caméra n’est pas disponible pour cette partie : il le sera à la prochaine partie regardée (l’agent l’active au lancement).');
+  // The game knows players by their name (the champion name is refused).
+  await gameRequest('POST', '/replay/render', { selectionName: p.gameName, cameraAttached: true }).catch(() => null);
+  const where = portraitSlot(players, p);
+  if (process.platform !== 'win32' || !where) {
+    throw new Error('Le suivi de joueur n’est disponible que sur un PC de stream Windows');
   }
-  for (const name of [p.gameName, p.riotId, p.championName]) {
-    if (!name) continue;
-    const set = await gameRequest('POST', '/replay/render', { selectionName: name, cameraAttached: true });
-    if (set.status !== 200) continue;
-    const now = JSON.parse((await gameRequest('GET', '/replay/render')).text) as { selectionName?: string };
-    if ((now.selectionName ?? '').toLowerCase() === name.toLowerCase()) return `${p.championName} (${p.riotId})`;
-  }
-  throw new Error(`Le jeu n’a pas accepté de suivre ${p.riotId}`);
+  await clickPortrait(where.side, where.slot);
+  return `${p.championName} (${p.riotId})`;
 }

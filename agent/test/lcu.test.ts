@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { findFriend, parseLockfile } from '../src/lcu.ts';
-import { findPlayer, withReplayApi } from '../src/camera.ts';
+import { findPlayer, portraitSlot, withReplayApi } from '../src/camera.ts';
 
 test('parseLockfile', () => {
   assert.deepEqual(parseLockfile('LeagueClient:1234:54321:s3cr3t:https\n'), { pid: 1234, port: 54321, password: 's3cr3t', protocol: 'https' });
@@ -29,4 +29,11 @@ test('findPlayer matches the full Riot ID or the name alone', () => {
   assert.equal(findPlayer(players, 'owarino777#777')?.championName, 'Mordekaiser');
   assert.equal(findPlayer(players, 'Owarino777#EUW')?.championName, 'Mordekaiser');
   assert.equal(findPlayer(players, 'Other#1'), undefined);
+});
+
+test('portraitSlot: blue team on the left, red on the right, in list order', () => {
+  const mk = (gameName: string, team: string) => ({ riotId: `${gameName}#X`, gameName, championName: gameName, team });
+  const players = ['a', 'b', 'c', 'd', 'e'].map((n) => mk(n, 'ORDER')).concat(['f', 'g', 'h', 'i', 'j'].map((n) => mk(n, 'CHAOS')));
+  assert.deepEqual(portraitSlot(players, players[0]), { side: 'left', slot: 0 });
+  assert.deepEqual(portraitSlot(players, players[7]), { side: 'right', slot: 2 });
 });
