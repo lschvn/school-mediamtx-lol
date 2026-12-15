@@ -14,11 +14,13 @@ test('findFriend matches the Riot ID whatever the case', () => {
   assert.equal(findFriend(friends, 'massif#EUW'), undefined);
 });
 
-test('withReplayApi turns the Replay API on in game.cfg, once', () => {
-  assert.equal(withReplayApi('[General]\r\nEnableReplayApi=0\r\nWindowMode=2\r\n'), '[General]\r\nEnableReplayApi=1\r\nWindowMode=2\r\n');
-  assert.equal(withReplayApi('[General]\nWindowMode=2\n'), '[General]\nEnableReplayApi=1\nWindowMode=2\n');
-  assert.equal(withReplayApi(''), '[General]\nEnableReplayApi=1\n');
-  const on = '[General]\nEnableReplayApi=1\n';
+test('withReplayApi: Replay API on, directed camera off, other lines kept', () => {
+  assert.equal(
+    withReplayApi('[General]\r\nEnableReplayApi=0\r\nWindowMode=2\r\n[Replay]\r\nEnableDirectedCamera=1\r\n'),
+    '[General]\r\nEnableReplayApi=1\r\nWindowMode=2\r\n[Replay]\r\nEnableDirectedCamera=0\r\n',
+  );
+  assert.equal(withReplayApi('[General]\nWindowMode=2\n'), '[Replay]\nEnableDirectedCamera=0\n[General]\nEnableReplayApi=1\nWindowMode=2\n');
+  const on = '[General]\nEnableReplayApi=1\n[Replay]\nEnableDirectedCamera=0\n';
   assert.equal(withReplayApi(on), on);
 });
 

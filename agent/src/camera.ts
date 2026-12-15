@@ -1,19 +1,39 @@
 // Camera control while spectating: the viewer picks a player on their phone, the agent points the
 // spectator camera at them through the game's local Replay API (https://127.0.0.1:2999, self-signed).
-// The game only opens that API when game.cfg says EnableReplayApi=1, read when the game starts.
+// The game only opens that API when game.cfg says EnableReplayApi=1, and Riot's directed camera
+// ([Replay] EnableDirectedCamera) takes the camera back from any selection: both are read when the game starts.
 
 import { readFile, writeFile } from 'node:fs/promises';
 import { request } from 'node:https';
 import { join } from 'node:path';
 
-// Sets EnableReplayApi=1 in [General] of Config/game.cfg. Returns true when the file had to change.
-export function withReplayApi(cfg: string): string {
+// Sets key=value in [section] of an ini file, adding the key or the section when missing.
+export function withIni(cfg: string, section: string, key: string, value: string): string {
   const nl = cfg.includes('\r\n') ? '\r\n' : '\n';
-  if (/^EnableReplayApi\s*=\s*1\s*$/m.test(cfg)) return cfg;
-  if (/^EnableReplayApi\s*=.*$/m.test(cfg)) return cfg.replace(/^EnableReplayApi\s*=.*$/m, 'EnableReplayApi=1');
-  if (/^\[General\]\s*$/m.test(cfg)) return cfg.replace(/^\[General\]\s*$/m, (h) => `${h}${nl}EnableReplayApi=1`);
-  return `[General]${nl}EnableReplayApi=1${nl}${cfg}`;
+  const lines = cfg.split(/\r?\n/);
+  let inSection = false;
+  let header = -1;
+  for (let i = 0; i < lines.length; i++) {
+    const h = /^\[(.+)\]\s*$/.exec(lines[i]);
+    if (h) {
+      inSection = h[1] === section;
+      if (inSection) header = i;
+      continue;
+    }
+    if (inSection && lines[i].split('=')[0].trim() === key) {
+      if (lines[i] === `${key}=${value}`) return cfg;
+      lines[i] = `${key}=${value}`;
+      return lines.join(nl);
+    }
+  }
+  if (header < 0) return `[${section}]${nl}${key}=${value}${nl}${cfg}`;
+  lines.splice(header + 1, 0, `${key}=${value}`);
+  return lines.join(nl);
 }
+
+// Replay API on (camera control), Riot's directed camera off (it takes the camera back from any selection).
+export const withReplayApi = (cfg: string) =>
+  withIni(withIni(cfg, 'General', 'EnableReplayApi', '1'), 'Replay', 'EnableDirectedCamera', '0');
 
 export async function enableReplayApi(lolDir: string): Promise<boolean> {
   const file = join(lolDir, 'Config', 'game.cfg');
