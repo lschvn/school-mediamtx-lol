@@ -91,7 +91,7 @@ async function loadFriends() {
     const { friends } = await api('/api/friends');
     $('#friends').innerHTML = friends.length ? friends.map((f) => \`
       <div class="row"><span class="dot \${f.live ? 'live' : ''}"></span>
-        <span class="name">\${esc(f.riotId)}<small>\${f.error ? esc(f.error) : f.live ? 'En partie · ' + esc(f.game.gameMode) + ' · ' + mins(f.game) : 'Hors ligne'}</small></span>
+        <span class="name">\${esc(f.riotId)}<small>\${f.error ? esc(f.error) : f.live ? 'En partie · ' + esc(f.game.gameMode) + ' · ' + mins(f.game) : 'Pas en partie'}</small></span>
         \${f.live ? \`<button class="btn sm" data-watch="\${f.puuid}">\${f.sessionId ? 'Rejoindre' : 'Regarder'}</button>\` : ''}
         <button class="btn ghost sm" data-del="\${f.puuid}" title="Retirer" aria-label="Retirer">✕</button></div>\`).join('')
       : '<p class="quiet">Ajoute un ami avec son Riot ID.</p>';

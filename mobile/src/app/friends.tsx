@@ -162,7 +162,7 @@ export default function Friends() {
 
         {offline.length ? (
           <View style={{ gap: 8 }}>
-            <Text style={t.label}>Hors ligne · {offline.length}</Text>
+            <Text style={t.label}>Pas en partie · {offline.length}</Text>
             {offline.map((fr) => (
               <Pressable key={fr.puuid} onLongPress={() => remove(fr)} style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
                 <Avatar name={fr.riotId} />
