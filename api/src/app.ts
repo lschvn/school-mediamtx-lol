@@ -8,7 +8,7 @@ import { pathReady, streamUrls } from './mediamtx.ts';
 import { parseRiotId, RiotError, type LiveGame, type RiotClient } from './riot.ts';
 import type { Relays } from './relays.ts';
 import { isActive, type DataStore, type Relay, type Session, type SessionStatus } from './store.ts';
-import { invadeCss, webPage } from './web.ts';
+import { invadeCss, watchPage, webPage } from './web.ts';
 
 export type Deps = {
   riot: RiotClient;
@@ -231,11 +231,14 @@ export function createApp(deps: Deps) {
     return sessionView(s);
   });
 
-  route('GET', '/api/sessions/:id/qr.svg', async ({ params, res }) => {
+  // The QR code opens this app's player page (/watch/:id) on the address the viewer used to reach the app.
+  route('GET', '/api/sessions/:id/qr.svg', async ({ req, params, res }) => {
     const s = await store.session(params[0]);
     if (!s) throw new HttpError(404, 'Session introuvable');
-    const svg = await QRCode.toString(streamUrls(relayOf(s).publicUrl, s.id).player, { type: 'svg', margin: 1, width: 280 });
-    res.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=3600' });
+    const host = /^[\w.:\-\[\]]+$/.test(req.headers.host ?? '') ? req.headers.host : null;
+    const target = host ? `http://${host}/watch/${s.id}` : streamUrls(relayOf(s).publicUrl, s.id).player;
+    const svg = await QRCode.toString(target, { type: 'svg', margin: 1, width: 280 });
+    res.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'private, max-age=3600' });
     res.end(svg);
     return undefined;
   });
@@ -347,6 +350,11 @@ export function createApp(deps: Deps) {
   route('GET', '/', async ({ res }) => {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
     res.end(webPage(deps.grafanaPublicUrl ?? ''));
+    return undefined;
+  });
+  route('GET', '/watch/:id', async ({ params, res }) => {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    res.end(watchPage(decodeURIComponent(params[0])));
     return undefined;
   });
   route('GET', '/invade.css', async ({ res }) => {
