@@ -244,11 +244,37 @@ export function createApp(deps: Deps) {
   });
 
   // The ten players of the watched game, for the « follow this player » buttons.
+  // Champion names and icons (Riot's Data Dragon), loaded once by the server: the page no longer depends on the
+  // viewer's browser reaching Riot. A failure is retried on the next request.
+  const httpFetch = deps.fetch ?? fetch;
+  let champions: Promise<Record<string, { name: string; icon: string }>> | null = null;
+  const championMap = () => {
+    champions ??= (async () => {
+      const dd = 'https://ddragon.leagueoflegends.com';
+      const [v] = (await (await httpFetch(`${dd}/api/versions.json`, { signal: AbortSignal.timeout(5000) })).json()) as string[];
+      const res = await httpFetch(`${dd}/cdn/${v}/data/fr_FR/champion.json`, { signal: AbortSignal.timeout(5000) });
+      const data = ((await res.json()) as { data: Record<string, { key: string; name: string; image: { full: string } }> }).data;
+      return Object.fromEntries(Object.values(data).map((c) => [c.key, { name: c.name, icon: `${dd}/cdn/${v}/img/champion/${c.image.full}` }]));
+    })().catch(() => {
+      champions = null;
+      return {};
+    });
+    return champions;
+  };
+
   route('GET', '/api/sessions/:id/players', async ({ params }) => {
     const s = await store.session(params[0]);
     if (!s) throw new HttpError(404, 'Session introuvable');
     const game = isActive(s) ? await riot.liveGame(s.puuid).catch(() => null) : null;
-    const players = game && game.gameId === s.gameId ? game.participants.map(({ riotId, championId, teamId }) => ({ riotId, championId, teamId })) : [];
+    if (!game || game.gameId !== s.gameId) return { players: [] };
+    const map = await championMap();
+    const players = game.participants.map(({ riotId, championId, teamId }) => ({
+      riotId,
+      championId,
+      teamId,
+      championName: map[String(championId)]?.name ?? null,
+      championIcon: map[String(championId)]?.icon ?? null,
+    }));
     return { players };
   });
 

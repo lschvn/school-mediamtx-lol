@@ -48,18 +48,8 @@ const swRegister = "if ('serviceWorker' in navigator && window.isSecureContext) 
 // Camera picker shared by the web app and the player page.
 const cameraCss = '.cam{margin-top:12px}.cam h4{margin:0 0 8px;font-size:var(--fs-small);font-weight:600;color:var(--text-2)}\n.cam .teams{display:grid;grid-template-columns:1fr 1fr;gap:8px}\n.cam .team{display:flex;flex-direction:column;gap:6px}\n.cam button{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 8px 4px 4px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--surface-1, rgba(196,188,255,.055));color:var(--text-1);font:inherit;font-size:var(--fs-small);text-align:left;cursor:pointer;min-width:0}\n.cam button:hover{background:var(--surface-2, rgba(196,188,255,.1))}\n.cam button.on{border-color:var(--brand, #3cc98a);background:rgba(60,201,138,.12)}\n.cam button img{width:34px;height:34px;border-radius:6px;flex:none;background:var(--ink-0)}\n.cam button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.cam button small{display:block;color:var(--text-3);font-size:11px}\n.cam .team.red button img{outline:2px solid rgba(240,106,130,.55)}.cam .team.blue button img{outline:2px solid rgba(110,160,255,.55)}\n.cam .camMsg{min-height:16px;margin-top:6px;font-size:var(--fs-small);color:var(--text-3)}.cam .camMsg.err{color:var(--loss)}';
 const cameraJs = String.raw`
-// « Follow this player »: champion icons from Riot's Data Dragon, the choice goes to the agent.
-let champs = null, camFor = null, camPlayers = [];
-async function champMap() {
-  if (champs) return champs;
-  try {
-    const v = (await (await fetch('https://ddragon.leagueoflegends.com/api/versions.json')).json())[0];
-    const data = (await (await fetch('https://ddragon.leagueoflegends.com/cdn/' + v + '/data/fr_FR/champion.json')).json()).data;
-    champs = {};
-    for (const c of Object.values(data)) champs[c.key] = { name: c.name, img: 'https://ddragon.leagueoflegends.com/cdn/' + v + '/img/champion/' + c.image.full };
-  } catch { champs = {}; }
-  return champs;
-}
+// « Follow this player »: the API gives champion names and icons, the choice goes to the agent.
+let camFor = null, camPlayers = [];
 function camEsc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
 async function renderCamera(box, s) {
   if (!box) return;
@@ -70,10 +60,9 @@ async function renderCamera(box, s) {
     if (!camPlayers.length) camFor = null;
   }
   if (!camPlayers.length) { box.innerHTML = ''; return; }
-  const map = await champMap();
   const cur = s.camera || null;
   const card = (p) => {
-    const c = map[String(p.championId)] || { name: 'Champion', img: '' };
+    const c = { name: p.championName || p.riotId.split('#')[0], img: p.championIcon || '' };
     const on = cur && cur.riotId === p.riotId && cur.state !== 'error';
     return '<button data-cam="' + camEsc(p.riotId) + '" class="' + (on ? 'on' : '') + '">' + (c.img ? '<img src="' + c.img + '" alt="" loading="lazy">' : '') +
       '<span>' + camEsc(c.name) + '<small>' + camEsc(p.riotId.split('#')[0]) + '</small></span></button>';
